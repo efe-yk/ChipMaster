@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Debug bilgisi -->
+<div style="background-color: #f8f9fa; color: #000; padding: 10px; margin-bottom: 20px; border-radius: 5px;">
+    <h5>Debug Info:</h5>
+    <p>Number of products: {{ products|length }}</p>
+    <p>Current price range: {{ current_price_range }}</p>
+    <p>Current category: {{ current_category }}</p>
+    <p>Request args: {{ debug_info.request_args }}</p>
+    <p>Product count: {{ debug_info.product_count }}</p>
+</div>
+
+<div class="container mt-4">
+    <!-- Search, Category, Price Range and Sort Bar -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="GET" action="{{ url_for('main.products') }}" id="searchForm" class="d-flex">
+                <input type="text" name="search" class="form-control" placeholder="Search products..." value="{{ search_query }}">
+                <input type="hidden" name="category" value="{{ current_category }}">
+                <input type="hidden" name="price" value="{{ current_price_range }}">
+                <input type="hidden" name="sort" value="{{ sort_by }}">
+                <input type="hidden" name="order" value="{{ sort_order }}">
+                <button type="submit" class="btn btn-primary ms-2">Search</button>
+            </form>
+        </div>
+        <div class="col-md-6">
+            <div class="d-flex">
+                <!-- Category Dropdown -->
+                <form method="GET" action="{{ url_for('main.products') }}" id="categoryForm" class="me-2">
+                    <input type="hidden" name="search" value="{{ search_query }}">
+                    <input type="hidden" name="price" value="{{ current_price_range }}">
+                    <input type="hidden" name="sort" value="{{ sort_by }}">
+                    <input type="hidden" name="order" value="{{ sort_order }}">
+                    <select name="category" class="form-select" onchange="this.form.submit()">
+                        <option value="all" {% if current_category == 'all' %}selected{% endif %}>All Categories</option>
+                        {% if categories %}
+                            {% for cat in categories %}
+                                {% if cat.name %}
+                                <option value="{{ cat.name }}" {% if current_category == cat.name %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <option value="Processors" {% if current_category == 'Processors' %}selected{% endif %}>Processors</option>
+                            <option value="Graphics Cards" {% if current_category == 'Graphics Cards' %}selected{% endif %}>Graphics Cards</option>
+                            <option value="Memory" {% if current_category == 'Memory' %}selected{% endif %}>Memory</option>
+                            <option value="Storage" {% if current_category == 'Storage' %}selected{% endif %}>Storage</option>
+                        {% endif %}
+                    </select>
+                </form>
+
+                <!-- Price Range Dropdown -->
+                <form method="GET" action="{{ url_for('main.products') }}" id="priceForm" class="me-2">
+                    <input type="hidden" name="search" value="{{ search_query }}">
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    <input type="hidden" name="sort" value="{{ sort_by }}">
+                    <input type="hidden" name="order" value="{{ sort_order }}">
+                    <select name="price" class="form-select" onchange="this.form.submit()">
+                        <option value="all" {% if current_price_range == 'all' %}selected{% endif %}>All Prices</option>
+                        <option value="0-100" {% if current_price_range == '0-100' %}selected{% endif %}>$0 - $100</option>
+                        <option value="100-500" {% if current_price_range == '100-500' %}selected{% endif %}>$100 - $500</option>
+                        <option value="500-1000" {% if current_price_range == '500-1000' %}selected{% endif %}>$500 - $1000</option>
+                        <option value="1000+" {% if current_price_range == '1000+' %}selected{% endif %}>$1000+</option>
+                    </select>
+                </form>
+
+                <!-- Sort Dropdown -->
+                <form method="GET" action="{{ url_for('main.products') }}" id="sortForm">
+                    <input type="hidden" name="search" value="{{ search_query }}">
+                    <input type="hidden" name="category" value="{{ current_category }}">
+                    <input type="hidden" name="price" value="{{ current_price_range }}">
+                    <div class="d-flex">
+                        <select name="sort" class="form-select me-2" onchange="this.form.submit()">
+                            {% for sort_key, sort_labels in sort_options.items() %}
+                                <option value="{{ sort_key }}" 
+                                        {% if sort_by == sort_key %}selected{% endif %}>
+                                    {{ sort_labels[sort_order] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <input type="hidden" name="order" value="{{ 'desc' if sort_order == 'asc' else 'asc' }}">
+                        <button type="button" class="btn btn-outline-secondary" onclick="toggleSortOrder(this)">
+                            <i class="fas fa-sort-amount-{{ sort_order }}"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="row" id="productsContainer">
+        {% if products %}
+            {% for product in products %}
+            <div class="col-md-4 mb-4 product-card">
+                <div class="card h-100 bg-dark text-white">
+                    <img src="{{ product.image }}" class="card-img-top p-3" alt="{{ product.name }}">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product.name }}</h5>
+                        <p class="card-text">{{ product.description }}</p>
+                        <div class="product-details">
+                            <p><strong>Model:</strong> {{ product.model }}</p>
+                            <p><strong>Serial Number:</strong> {{ product.serial_number }}</p>
+                            <p><strong>Warranty:</strong> {{ product.warranty_status }}</p>
+                            <p><strong>Distributor:</strong> {{ product.distributor_info }}</p>
+                            <div class="rating">
+                                <div class="stars">
+                                    {% for i in range(5) %}
+                                        {% if i < product.rating|int %}
+                                            <i class="fas fa-star text-warning"></i>
+                                        {% elif (product.rating % 1) >= 0.5 and i == product.rating|int %}
+                                            <i class="fas fa-star-half-alt text-warning"></i>
+                                        {% else %}
+                                            <i class="far fa-star text-warning"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <span class="rating-text">({{ product.rating }}/5 - {{ product.total_reviews }} reviews)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stock-info mb-2">
+                            {% if product.stock_quantity > 10 %}
+                                <span class="badge bg-success">In Stock ({{ product.stock_quantity }})</span>
+                            {% elif product.stock_quantity > 0 %}
+                                <span class="badge bg-warning">Low Stock ({{ product.stock_quantity }})</span>
+                            {% else %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">${{ "%.2f"|format(product.price) }}</h6>
+                            <div class="btn-group">
+                                <button class="btn btn-primary btn-sm add-to-cart" data-product-id="{{ product.id }}">
+                                    Add to Cart
+                                </button>
+                                <a href="{{ url_for('main.product_details', product_id=product.id) }}" class="btn btn-info btn-sm">
+                                    View Details
+                                </a>
+                                <button class="btn btn-outline-secondary btn-sm add-to-wishlist" data-product-id="{{ product.id }}">
+                                    <i class="fas fa-heart"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center text-white">
+                <h3>No products found</h3>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Add to Cart functionality
+document.querySelectorAll('.add-to-cart').forEach(button => {
+    button.addEventListener('click', function() {
+        const productId = this.dataset.productId;
+        fetch(`/api/cart/add/${productId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Product added to cart successfully!');
+            } else {
+                alert(data.message || 'Failed to add product to cart');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while adding the product to cart');
+        });
+    });
+});
+
+// Add to Wishlist functionality
+document.querySelectorAll('.add-to-wishlist').forEach(button => {
+    button.addEventListener('click', function() {
+        const productId = this.dataset.productId;
+        this.classList.toggle('active');
+        // Add to wishlist logic here
+        alert('Product added to wishlist!');
+    });
+});
+
+// Toggle sort order
+function toggleSortOrder(button) {
+    const form = button.closest('form');
+    const orderInput = form.querySelector('input[name="order"]');
+    orderInput.value = orderInput.value === 'asc' ? 'desc' : 'asc';
+    form.submit();
+}
+</script>
+
+<style>
+.card {
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.product-details {
+    font-size: 0.9rem;
+    margin: 10px 0;
+}
+
+.rating {
+    margin: 10px 0;
+}
+
+.stars {
+    color: #ffc107;
+}
+
+.rating-text {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+.btn-group .btn {
+    margin-right: 5px;
+}
+
+.btn-group .btn:last-child {
+    margin-right: 0;
+}
+
+.add-to-wishlist.active {
+    color: #dc3545;
+}
+</style>
+{% endblock %} 

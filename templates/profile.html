@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ChipMaster - My Profile</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Global Styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #1a1a1a;
+      color: #eee;
+      line-height: 1.6;
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Header styles */
+    header {
+      background: #000;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      position: fixed;
+      width: 100%;
+      top: 0;
+      z-index: 10;
+      padding: 10px 0;
+    }
+    .container {
+      width: 90%;
+      max-width: 1200px;
+      margin: auto;
+      overflow: hidden;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo-text {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #ff5e62;
+    }
+    .nav-links {
+      list-style: none;
+      display: flex;
+      align-items: center;
+    }
+    .nav-links li {
+      margin-left: 1.5rem;
+    }
+    .nav-links li a {
+      color: #eee;
+      font-weight: 500;
+      transition: color 0.3s;
+      display: flex;
+      align-items: center;
+    }
+    .nav-links li a:hover {
+      color: #ff5e62;
+    }
+    .nav-links li a ion-icon {
+      margin-right: 0.3rem;
+    }
+
+    /* Profile Specific Styles */
+    .main-content {
+      padding-top: 80px;
+      min-height: 100vh;
+    }
+
+    .profile-container {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 2rem;
+      padding: 2rem 0;
+    }
+
+    .profile-sidebar {
+      background: #222;
+      border-radius: 10px;
+      padding: 2rem;
+    }
+
+    .profile-avatar {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: #333;
+      margin: 0 auto 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      color: #ff5e62;
+    }
+
+    .profile-menu {
+      list-style: none;
+      margin-top: 2rem;
+    }
+
+    .profile-menu li {
+      margin-bottom: 1rem;
+    }
+
+    .profile-menu a {
+      display: flex;
+      align-items: center;
+      padding: 0.8rem;
+      border-radius: 5px;
+      transition: background 0.3s;
+    }
+
+    .profile-menu a:hover {
+      background: #333;
+    }
+
+    .profile-menu a ion-icon {
+      margin-right: 0.8rem;
+      font-size: 1.2rem;
+    }
+
+    .profile-content {
+      background: #222;
+      border-radius: 10px;
+      padding: 2rem;
+    }
+
+    .section-title {
+      color: #ff5e62;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .info-card {
+      background: #333;
+      padding: 1.5rem;
+      border-radius: 5px;
+    }
+
+    .info-card h3 {
+      color: #999;
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .info-card p {
+      font-size: 1.1rem;
+    }
+
+    .edit-btn {
+      background: #ff5e62;
+      color: #fff;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-top: 1rem;
+      transition: background 0.3s;
+    }
+
+    .edit-btn:hover {
+      background: #e94057;
+    }
+
+    .activity-list {
+      margin-top: 2rem;
+    }
+
+    .activity-item {
+      background: #333;
+      padding: 1rem;
+      border-radius: 5px;
+      margin-bottom: 1rem;
+    }
+
+    .activity-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+
+    .activity-type {
+      color: #ff5e62;
+    }
+
+    .activity-date {
+      color: #999;
+      font-size: 0.9rem;
+    }
+
+    .order-details {
+      margin-top: 1rem;
+    }
+
+    .order-items {
+      margin-top: 1rem;
+      padding-left: 1rem;
+      border-left: 2px solid #ff5e62;
+    }
+
+    .order-item {
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      background: #2a2a2a;
+      border-radius: 5px;
+    }
+
+    .status-processing { color: #ffd700; }
+    .status-in_transit { color: #00bfff; }
+    .status-delivered { color: #32cd32; }
+    .status-cancelled { color: #ff4444; }
+    .status-refunded { color: #ff8c00; }
+
+    .payment-status-pending { color: #ffd700; }
+    .payment-status-completed { color: #32cd32; }
+    .payment-status-failed { color: #ff4444; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <nav>
+        <a href="{{ url_for('main.home') }}" class="logo-link">
+          <h1 class="logo-text">ChipMaster</h1>
+        </a>
+        <ul class="nav-links">
+          <li><a href="{{ url_for('main.home') }}"><ion-icon name="home-outline"></ion-icon>Home</a></li>
+          <li><a href="{{ url_for('main.products') }}"><ion-icon name="pricetag-outline"></ion-icon>Products</a></li>
+          {% if session.get('logged_in') %}
+            <li><a href="{{ url_for('main.profile') }}"><ion-icon name="person-outline"></ion-icon>{{ session.get('username', 'User') }}</a></li>
+            <li><a href="{{ url_for('main.logout') }}"><ion-icon name="log-out-outline"></ion-icon>Logout</a></li>
+          {% else %}
+            <li><a href="{{ url_for('main.login') }}"><ion-icon name="person-outline"></ion-icon>Log In</a></li>
+          {% endif %}
+          <li><a href="{{ url_for('main.cart') }}"><ion-icon name="cart-outline"></ion-icon>My Cart</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="container">
+      <div class="profile-container">
+        <!-- Sidebar -->
+        <div class="profile-sidebar">
+          <div class="profile-avatar">
+            <ion-icon name="person"></ion-icon>
+          </div>
+          <h2 style="text-align: center;">{{ user.username }}</h2>
+          <ul class="profile-menu">
+            <li>
+              <a href="#personal-info">
+                <ion-icon name="person-outline"></ion-icon>
+                Personal Info
+              </a>
+            </li>
+            <li>
+              <a href="#orders">
+                <ion-icon name="cart-outline"></ion-icon>
+                My Orders
+              </a>
+            </li>
+            <li>
+              <a href="#wishlist">
+                <ion-icon name="heart-outline"></ion-icon>
+                Wishlist
+              </a>
+            </li>
+            <li>
+              <a href="#settings">
+                <ion-icon name="settings-outline"></ion-icon>
+                Settings
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="profile-content">
+          <section id="personal-info">
+            <h2 class="section-title">Personal Information</h2>
+            <div class="info-grid">
+              <div class="info-card">
+                <h3>Username</h3>
+                <p>{{ user.username }}</p>
+              </div>
+              <div class="info-card">
+                <h3>Email</h3>
+                <p>{{ user.email }}</p>
+              </div>
+              <div class="info-card">
+                <h3>Member Since</h3>
+                <p>{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</p>
+              </div>
+            </div>
+            <button class="edit-btn">Edit Profile</button>
+          </section>
+
+          <section id="orders" class="activity-list">
+            <h2 class="section-title">Recent Orders</h2>
+            <div id="orders-container">
+              <!-- Orders will be loaded here -->
+            </div>
+          </section>
+
+          <script>
+            // Function to format date
+            function formatDate(dateString) {
+              const date = new Date(dateString);
+              return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              });
+            }
+
+            // Function to format price
+            function formatPrice(price) {
+              return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+              }).format(price);
+            }
+
+            // Function to load orders
+            function loadOrders() {
+              fetch('/orders')
+                .then(response => response.json())
+                .then(data => {
+                  const ordersContainer = document.getElementById('orders-container');
+                  if (data.orders.length === 0) {
+                    ordersContainer.innerHTML = '<p>No orders found.</p>';
+                    return;
+                  }
+
+                  const ordersHtml = data.orders.map(order => `
+                    <div class="activity-item">
+                      <div class="activity-header">
+                        <span class="activity-type">Order #${order.id}</span>
+                        <span class="activity-date">${formatDate(order.date)}</span>
+                      </div>
+                      <div class="order-details">
+                        <p>Status: <span class="status-${order.status.toLowerCase()}">${order.status}</span></p>
+                        <p>Payment Status: <span class="payment-status-${order.payment_status.toLowerCase()}">${order.payment_status}</span></p>
+                        <p>Total Items: ${order.total_items}</p>
+                        <p>Total Price: ${formatPrice(order.total_price)}</p>
+                        <div class="order-items">
+                          <h4>Items:</h4>
+                          ${order.items.map(item => `
+                            <div class="order-item">
+                              <p>${item.product_name}</p>
+                              <p>Quantity: ${item.quantity}</p>
+                              <p>Unit Price: ${formatPrice(item.unit_price)}</p>
+                              <p>Total: ${formatPrice(item.total_price)}</p>
+                            </div>
+                          `).join('')}
+                        </div>
+                      </div>
+                    </div>
+                  `).join('');
+
+                  ordersContainer.innerHTML = ordersHtml;
+                })
+                .catch(error => {
+                  console.error('Error loading orders:', error);
+                  document.getElementById('orders-container').innerHTML = '<p>Error loading orders. Please try again later.</p>';
+                });
+            }
+
+            // Load orders when the page loads
+            document.addEventListener('DOMContentLoaded', loadOrders);
+          </script>
+
+          <section id="wishlist" class="activity-list">
+            <h2 class="section-title">Wishlist</h2>
+            <!-- TODO: Implement wishlist -->
+            <div class="activity-item">
+              <div class="activity-header">
+                <span class="activity-type">High-Performance Processor</span>
+                <span class="activity-date">Added on March 14, 2024</span>
+              </div>
+              <p>$299.99</p>
+            </div>
+          </section>
+
+          <section id="settings">
+            <h2 class="section-title">Account Settings</h2>
+            <div class="info-grid">
+              <div class="info-card">
+                <h3>Password</h3>
+                <p>********</p>
+                <button class="edit-btn">Change Password</button>
+              </div>
+              <div class="info-card">
+                <h3>Notifications</h3>
+                <p>Email notifications are enabled</p>
+                <button class="edit-btn">Manage Notifications</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</body>
+</html> 
