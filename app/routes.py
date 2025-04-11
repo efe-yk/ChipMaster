@@ -1,5 +1,9 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
+<<<<<<< HEAD
 from app.models import db, User, Product, Comment, Rating, Wishlist, CartItem, Category, Order
+=======
+from app.models import db, User, Product, Comment, Rating, Wishlist, CartItem, Order
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_mail import Message
 from app import mail
@@ -41,8 +45,31 @@ def profile():
         flash('User not found. Please login again.', 'error')
         return redirect(url_for('main.login'))
     
+<<<<<<< HEAD
     return render_template('profile.html', user=user)
 
+=======
+    # Get user's last 3 orders sorted by date (newest first)
+    orders = Order.query.filter_by(user_id=user.id).order_by(Order.order_date.desc()).limit(3).all()
+    user.orders = orders
+    
+    return render_template('profile.html', user=user)
+
+@main.route('/orders')
+@login_required
+def orders():
+    user = User.query.get(session['user_id'])
+    if not user:
+        session.clear()
+        flash('User not found. Please login again.', 'error')
+        return redirect(url_for('main.login'))
+    
+    # Get all user's orders sorted by date (newest first)
+    orders = Order.query.filter_by(user_id=user.id).order_by(Order.order_date.desc()).all()
+    
+    return render_template('orders.html', orders=orders)
+
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 # Örnek ürün verileri
 sample_products = [
     {
@@ -109,6 +136,7 @@ sample_products = [
 
 @main.route('/products')
 def products():
+<<<<<<< HEAD
     # Get search query and sorting parameters
     search_query = request.args.get('search', '').strip()
     sort_by = request.args.get('sort', 'name')  # Default sort by name
@@ -351,17 +379,58 @@ def product_details(product_id):
             'in_wishlist': False,
             'comments': []
         }
+=======
+    return render_template('products.html', products=sample_products)
+
+@main.route('/product/<int:product_id>')
+def product_details(product_id):
+    # Find product in sample data
+    product = next((p for p in sample_products if p['id'] == product_id), None)
+    if not product:
+        return render_template('404.html'), 404
+    
+    # Prepare product data for template
+    product_data = {
+        'id': product['id'],
+        'name': product['name'],
+        'model': product['model'],
+        'serial_number': product['serial_number'],
+        'description': product['description'],
+        'stock_quantity': product['stock_quantity'],
+        'price': float(product['price']),
+        'warranty_status': product['warranty_status'],
+        'distributor_info': product['distributor_info'],
+        'image_url': product['image'],
+        'additional_images': [product['image'] for _ in range(4)],
+        'average_rating': product['rating'],
+        'total_reviews': product['total_reviews'],
+        'rating_distribution': {
+            5: int(product['total_reviews'] * 0.5),
+            4: int(product['total_reviews'] * 0.3),
+            3: int(product['total_reviews'] * 0.1),
+            2: int(product['total_reviews'] * 0.07),
+            1: int(product['total_reviews'] * 0.03)
+        },
+        'can_review': session.get('logged_in', False),
+        'in_wishlist': False,
+        'comments': []
+    }
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
     
     return render_template('product_details.html', product=product_data)
 
 # Cart routes
 @main.route('/cart')
 def cart():
+<<<<<<< HEAD
     cart_items = []
     subtotal = 0
     
     # Initialize session cart if not exists
     if 'cart_items' not in session:
+=======
+    if not session.get('cart_items'):
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
         session['cart_items'] = {}
     
     # Convert cart_items to dictionary if it's a list
@@ -372,6 +441,7 @@ def cart():
         session['cart_items'] = cart_dict
         session.modified = True
     
+<<<<<<< HEAD
     # Get cart items from database if user is logged in
     if session.get('user_id'):
         db_cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
@@ -403,6 +473,29 @@ def cart():
                     'image_url': product.image_url if hasattr(product, 'image_url') else 'https://via.placeholder.com/150'
                 })
                 subtotal += float(product.price) * quantity
+=======
+    if not session['cart_items']:
+        return render_template('cart.html', cart_items=None, subtotal=0, total=0)
+    
+    # Get products from sample data
+    cart_items = []
+    subtotal = 0
+    
+    for product_id, quantity in session['cart_items'].items():
+        product = next((p for p in sample_products if p['id'] == int(product_id)), None)
+        if product:
+            item = {
+                'id': product['id'],
+                'name': product['name'],
+                'model': product['model'],
+                'stock_quantity': product['stock_quantity'],
+                'price': float(product['price']),
+                'quantity': quantity,
+                'image_url': product['image']
+            }
+            cart_items.append(item)
+            subtotal += float(product['price']) * quantity
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
     
     total = subtotal  # Add shipping cost if needed
     return render_template('cart.html', cart_items=cart_items, subtotal=subtotal, total=total)
@@ -416,6 +509,7 @@ def checkout():
 # API routes
 @main.route('/api/cart/add/<int:product_id>', methods=['POST'])
 def add_to_cart(product_id):
+<<<<<<< HEAD
     try:
         # Find product in database
         product = Product.query.get_or_404(product_id)
@@ -526,16 +620,88 @@ def manage_cart_item(item_id):
         
         elif request.method == 'DELETE':
             # Handle logged in user
+=======
+    # Find product in database
+    product = Product.query.get_or_404(product_id)
+    
+    if 'cart_items' not in session:
+        session['cart_items'] = {}
+    
+    # Convert cart_items to dictionary if it's a list
+    if isinstance(session['cart_items'], list):
+        cart_dict = {}
+        for item_id in session['cart_items']:
+            cart_dict[str(item_id)] = 1
+        session['cart_items'] = cart_dict
+    
+    # Convert to string because session only accepts string keys
+    product_id_str = str(product_id)
+    
+    # If product already in cart, increment quantity
+    if product_id_str in session['cart_items']:
+        if session['cart_items'][product_id_str] < product.quantity_in_stock:
+            session['cart_items'][product_id_str] += 1
+            
+            # Update quantity in database if user is logged in
+            if session.get('user_id'):
+                cart_item = CartItem.query.filter_by(
+                    user_id=session['user_id'],
+                    product_id=product_id
+                ).first()
+                if cart_item:
+                    cart_item.quantity += 1
+                    db.session.commit()
+        else:
+            return jsonify({'success': False, 'message': 'Not enough stock available'})
+    else:
+        session['cart_items'][product_id_str] = 1
+        
+        # Add to database if user is logged in
+        if session.get('user_id'):
+            cart_item = CartItem(
+                user_id=session['user_id'],
+                product_id=product_id,
+                quantity=1,
+                session_id=session.get('session_id')
+            )
+            db.session.add(cart_item)
+            db.session.commit()
+    
+    # Mark the session as modified
+    session.modified = True
+    return jsonify({'success': True})
+
+@main.route('/api/cart/<int:item_id>', methods=['PUT', 'DELETE'])
+def manage_cart_item(item_id):
+    # Check if product exists
+    product = Product.query.get_or_404(item_id)
+    
+    if 'cart_items' not in session:
+        return jsonify({'success': False, 'message': 'Cart is empty'})
+
+    item_id_str = str(item_id)
+    
+    if request.method == 'DELETE':
+        if item_id_str in session['cart_items']:
+            del session['cart_items'][item_id_str]
+            session.modified = True
+            
+            # Delete from database if user is logged in
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
             if session.get('user_id'):
                 cart_item = CartItem.query.filter_by(
                     user_id=session['user_id'],
                     product_id=item_id
                 ).first()
+<<<<<<< HEAD
                 
+=======
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
                 if cart_item:
                     db.session.delete(cart_item)
                     db.session.commit()
             
+<<<<<<< HEAD
             # Remove from session cart
             if product_id_str in session['cart_items']:
                 del session['cart_items'][product_id_str]
@@ -546,6 +712,40 @@ def manage_cart_item(item_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'message': str(e)})
+=======
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': 'Item not found in cart'})
+    
+    # Update quantity
+    data = request.get_json()
+    if not data or 'quantity' not in data:
+        return jsonify({'success': False, 'message': 'No quantity specified'})
+    
+    quantity = int(data['quantity'])
+    if quantity < 1:
+        return jsonify({'success': False, 'message': 'Invalid quantity'})
+    
+    if quantity > product.quantity_in_stock:
+        return jsonify({'success': False, 'message': 'Not enough stock available'})
+    
+    if item_id_str in session['cart_items']:
+        session['cart_items'][item_id_str] = quantity
+        session.modified = True
+        
+        # Update quantity in database if user is logged in
+        if session.get('user_id'):
+            cart_item = CartItem.query.filter_by(
+                user_id=session['user_id'],
+                product_id=item_id
+            ).first()
+            if cart_item:
+                cart_item.quantity = quantity
+                db.session.commit()
+        
+        return jsonify({'success': True})
+    
+    return jsonify({'success': False, 'message': 'Item not found in cart'})
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 
 @main.route('/api/wishlist/<int:product_id>', methods=['POST'])
 def toggle_wishlist(product_id):
@@ -725,6 +925,7 @@ def logout():
         log_user_action('User logged out', session['email'])
     session.clear()
     flash("You have been successfully logged out.", "success")
+<<<<<<< HEAD
     return redirect(url_for('main.login'))
 
 @main.route('/orders')
@@ -767,3 +968,6 @@ def orders():
     return jsonify({
         'orders': orders_data
     })
+=======
+    return redirect(url_for('main.login'))
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022

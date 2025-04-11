@@ -2,6 +2,7 @@
 
 {% block content %}
 <!-- Debug bilgisi -->
+<<<<<<< HEAD
 <div style="background-color: #f8f9fa; color: #000; padding: 10px; margin-bottom: 20px; border-radius: 5px;">
     <h5>Debug Info:</h5>
     <p>Number of products: {{ products|length }}</p>
@@ -85,6 +86,51 @@
                     </div>
                 </form>
             </div>
+=======
+<div style="display: none;">
+    Number of products: {{ products|length }}
+    {% for product in products %}
+    Product: {{ product.name }} (ID: {{ product.id }})
+    {% endfor %}
+</div>
+
+<div class="container mt-4">
+    <!-- Search and Sort Bar -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <input type="text" id="searchInput" class="form-control" placeholder="Search products by name or description...">
+        </div>
+        <div class="col-md-4">
+            <select id="sortSelect" class="form-control">
+                <option value="name">Sort by Name</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="stock">Stock Available</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="mb-4">
+        <h5 class="text-white">Categories</h5>
+        <div class="btn-group">
+            <button class="btn btn-secondary active" data-category="all">All</button>
+            <button class="btn btn-secondary" data-category="Processors">Processors</button>
+            <button class="btn btn-secondary" data-category="Graphics Cards">Graphics Cards</button>
+            <button class="btn btn-secondary" data-category="Memory">Memory</button>
+            <button class="btn btn-secondary" data-category="Storage">Storage</button>
+        </div>
+    </div>
+
+    <!-- Price Range Filters -->
+    <div class="mb-4">
+        <h5 class="text-white">Price Range</h5>
+        <div class="btn-group">
+            <button class="btn btn-secondary" data-price="0-100">$0 - $100</button>
+            <button class="btn btn-secondary" data-price="100-500">$100 - $500</button>
+            <button class="btn btn-secondary" data-price="500-1000">$500 - $1000</button>
+            <button class="btn btn-secondary" data-price="1000+">$1000+</button>
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
         </div>
     </div>
 
@@ -92,7 +138,15 @@
     <div class="row" id="productsContainer">
         {% if products %}
             {% for product in products %}
+<<<<<<< HEAD
             <div class="col-md-4 mb-4 product-card">
+=======
+            <div class="col-md-4 mb-4 product-card" 
+                 data-name="{{ product.name }}" 
+                 data-price="{{ product.price }}"
+                 data-category="{{ product.category }}"
+                 data-stock="{{ product.stock_quantity }}">
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
                 <div class="card h-100 bg-dark text-white">
                     <img src="{{ product.image }}" class="card-img-top p-3" alt="{{ product.name }}">
                     <div class="card-body">
@@ -154,6 +208,87 @@
 </div>
 
 <script>
+<<<<<<< HEAD
+=======
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    filterProducts();
+});
+
+// Sort functionality
+document.getElementById('sortSelect').addEventListener('change', function(e) {
+    filterProducts();
+});
+
+// Category filter
+document.querySelectorAll('[data-category]').forEach(button => {
+    button.addEventListener('click', function() {
+        document.querySelectorAll('[data-category]').forEach(btn => btn.classList.remove('active'));
+        this.classList.add('active');
+        filterProducts();
+    });
+});
+
+// Price range filter
+document.querySelectorAll('[data-price]').forEach(button => {
+    button.addEventListener('click', function() {
+        document.querySelectorAll('[data-price]').forEach(btn => btn.classList.remove('active'));
+        this.classList.add('active');
+        filterProducts();
+    });
+});
+
+function filterProducts() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const sortValue = document.getElementById('sortSelect').value;
+    const selectedCategory = document.querySelector('[data-category].active').dataset.category;
+    const selectedPriceRange = document.querySelector('[data-price].active')?.dataset.price;
+
+    const products = Array.from(document.getElementsByClassName('product-card'));
+
+    products.forEach(product => {
+        const name = product.dataset.name.toLowerCase();
+        const price = parseFloat(product.dataset.price);
+        const category = product.dataset.category;
+        
+        let visible = name.includes(searchTerm);
+        
+        // Category filter
+        if (selectedCategory !== 'all') {
+            visible = visible && category === selectedCategory;
+        }
+
+        // Price range filter
+        if (selectedPriceRange) {
+            const [min, max] = selectedPriceRange.split('-').map(val => val === '+' ? Infinity : parseFloat(val));
+            visible = visible && price >= min && price <= max;
+        }
+
+        product.style.display = visible ? '' : 'none';
+    });
+
+    // Sort products
+    const productsContainer = document.getElementById('productsContainer');
+    const sortedProducts = Array.from(products).sort((a, b) => {
+        const aValue = a.dataset[sortValue === 'name' ? 'name' : 'price'];
+        const bValue = b.dataset[sortValue === 'name' ? 'name' : 'price'];
+
+        if (sortValue === 'name') {
+            return aValue.localeCompare(bValue);
+        } else if (sortValue === 'price-low') {
+            return parseFloat(aValue) - parseFloat(bValue);
+        } else if (sortValue === 'price-high') {
+            return parseFloat(bValue) - parseFloat(aValue);
+        } else if (sortValue === 'stock') {
+            return parseFloat(b.dataset.stock) - parseFloat(a.dataset.stock);
+        }
+    });
+
+    sortedProducts.forEach(product => productsContainer.appendChild(product));
+}
+
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 // Add to Cart functionality
 document.querySelectorAll('.add-to-cart').forEach(button => {
     button.addEventListener('click', function() {
@@ -188,6 +323,7 @@ document.querySelectorAll('.add-to-wishlist').forEach(button => {
         alert('Product added to wishlist!');
     });
 });
+<<<<<<< HEAD
 
 // Toggle sort order
 function toggleSortOrder(button) {
@@ -196,6 +332,8 @@ function toggleSortOrder(button) {
     orderInput.value = orderInput.value === 'asc' ? 'desc' : 'asc';
     form.submit();
 }
+=======
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 </script>
 
 <style>
@@ -216,6 +354,7 @@ function toggleSortOrder(button) {
     margin: 10px 0;
 }
 
+<<<<<<< HEAD
 .stars {
     color: #ffc107;
 }
@@ -223,18 +362,44 @@ function toggleSortOrder(button) {
 .rating-text {
     font-size: 0.8rem;
     color: #6c757d;
+=======
+.rating .stars {
+    display: inline-block;
+}
+
+.rating-text {
+    margin-left: 10px;
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.add-to-wishlist.active {
+    background-color: #dc3545;
+    color: white;
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 }
 
 .btn-group .btn {
     margin-right: 5px;
 }
 
+<<<<<<< HEAD
 .btn-group .btn:last-child {
     margin-right: 0;
 }
 
 .add-to-wishlist.active {
     color: #dc3545;
+=======
+.stock-info {
+    margin-top: 10px;
+}
+
+.card-img-top {
+    height: 200px;
+    object-fit: contain;
+    background-color: #2a2a2a;
+>>>>>>> 236d2a3446b01a1fe68dbe25ca8108d59d6e2022
 }
 </style>
 {% endblock %} 
