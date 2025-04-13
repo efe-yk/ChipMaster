@@ -168,22 +168,44 @@
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
       text-align: center;
       transition: transform 0.3s;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
     }
     .product:hover {
       transform: translateY(-5px);
     }
     .product img {
       width: 100%;
+      height: 200px;
+      object-fit: cover;
       border-radius: 10px;
       margin-bottom: 1rem;
     }
     .product h3 {
       font-size: 1.2rem;
       margin-bottom: 0.5rem;
+      color: #333;
     }
     .product p {
       font-size: 1rem;
       color: #777;
+      margin-bottom: 0.5rem;
+    }
+    .product .rating {
+      margin: 0.5rem 0;
+      color: #666;
+    }
+    .product .btn {
+      background: #ff5e62;
+      color: #fff;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      margin-top: auto;
+      transition: background 0.3s;
+    }
+    .product .btn:hover {
+      background: #e94057;
     }
 
     /* Footer */
@@ -228,18 +250,24 @@
   </section>
 
   <!-- Products Section -->
-  <section class="products" id="products">
-    <h2>Featured Products</h2>
-    <div class="product-grid">
-      {% for i in range(1, 5) %}
-      <div class="product">
-        <a href="{{ url_for('main.product_details', product_id=i) }}">
-          <img src="https://via.placeholder.com/300" alt="Product {{ i }}">
-          <h3>High-Performance Processor {{ i }}</h3>
-          <p>Starting from ${{ i * 100 }}</p>
-        </a>
+  <section class="products">
+    <div class="container">
+      <h2>Featured Products</h2>
+      <div class="product-grid">
+        {% for product in featured_products %}
+        <div class="product">
+          <img src="{{ product.image }}" alt="{{ product.name }}">
+          <h3>{{ product.name }}</h3>
+          <p>{{ product.description }}</p>
+          <p>Starting from ${{ "%.2f"|format(product.price) }}</p>
+          <div class="rating">
+            <span>Rating: {{ "%.1f"|format(product.rating) }}/5</span>
+            <span>({{ product.total_reviews }} reviews)</span>
+          </div>
+          <a href="{{ url_for('main.product_details', product_id=product.id) }}" class="btn">View Details</a>
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
     </div>
   </section>
 

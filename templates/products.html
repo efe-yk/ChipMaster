@@ -379,7 +379,6 @@
             <option value="">Sort by...</option>
             <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
-            <option value="popularity">Popularity</option>
             <option value="rating">Rating</option>
           </select>
         </div>
@@ -519,7 +518,7 @@
           return getPrice(a) - getPrice(b);
         } else if (sortBy === 'price-desc') {
           return getPrice(b) - getPrice(a);
-        } else if (sortBy === 'popularity' || sortBy === 'rating') {
+        } else if (sortBy === 'rating') {
           return getRating(b) - getRating(a);
         }
       });

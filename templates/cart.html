@@ -304,30 +304,19 @@
       <div class="cart-container">
         <h1 class="cart-title">Shopping Cart</h1>
         
-        {% if not cart_items %}
-        <div class="cart-empty">
-          <p>Your cart is empty</p>
-          <a href="{{ url_for('main.products') }}">Continue Shopping</a>
-        </div>
-        {% else %}
+        {% if cart_items %}
         <div class="cart-items">
           {% for item in cart_items %}
-          <div class="cart-item">
-            <a href="{{ url_for('main.product_details', product_id=item.id) }}" class="product-image-link">
-              <img src="{{ item.image_url }}" alt="{{ item.name }}">
-            </a>
+          <div class="cart-item" id="cart-item-{{ item.id }}">
+            <img src="{{ item.image_url }}" alt="{{ item.name }}">
             <div class="item-details">
-              <h3>
-                <a href="{{ url_for('main.product_details', product_id=item.id) }}" class="product-name-link">
-                  {{ item.name }}
-                </a>
-              </h3>
+              <h3>{{ item.name }}</h3>
               <p>Model: {{ item.model }}</p>
-              <p>Price: ${{ item.price }}</p>
+              <p>Price: ${{ "%.2f"|format(item.price) }}</p>
               <div class="quantity-controls">
-                <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, 'decrease', {{ item.quantity }})">-</button>
-                <input type="number" class="quantity-input" value="{{ item.quantity }}" min="1" max="{{ item.stock_quantity }}" onchange="updateQuantity({{ item.id }}, 'set', this.value)">
-                <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, 'increase', {{ item.quantity }})">+</button>
+                <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, -1)">-</button>
+                <input type="number" class="quantity-input" id="quantity-{{ item.id }}" value="{{ item.quantity }}" min="1" max="{{ item.stock_quantity }}" readonly>
+                <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, 1)">+</button>
               </div>
             </div>
             <button class="remove-btn" onclick="removeItem({{ item.id }})">
@@ -336,29 +325,25 @@
           </div>
           {% endfor %}
         </div>
-
         <div class="cart-summary">
-          <div class="summary-row">
-            <span>Subtotal</span>
-            <span>${{ subtotal }}</span>
+          <div class="summary-item">
+            <span>Subtotal:</span>
+            <span>${{ "%.2f"|format(subtotal) }}</span>
           </div>
-          <div class="summary-row">
-            <span>Shipping</span>
+          <div class="summary-item">
+            <span>Shipping:</span>
             <span>Free</span>
           </div>
-          <div class="summary-row total">
-            <span>Total</span>
-            <span>${{ total }}</span>
+          <div class="summary-item total">
+            <span>Total:</span>
+            <span>${{ "%.2f"|format(total) }}</span>
           </div>
-          {% if session.get('logged_in') %}
-          <button class="checkout-btn" onclick="window.location.href='{{ url_for('main.checkout') }}'">
-            Proceed to Checkout
-          </button>
-          {% else %}
-          <button class="checkout-btn" onclick="window.location.href='{{ url_for('main.login') }}'" title="Please log in to checkout">
-            Log in to Checkout
-          </button>
-          {% endif %}
+          <a href="{{ url_for('main.checkout') }}" class="checkout-btn">Proceed to Checkout</a>
+        </div>
+        {% else %}
+        <div class="cart-empty">
+          <p>Your cart is empty</p>
+          <a href="{{ url_for('main.products') }}">Continue Shopping</a>
         </div>
         {% endif %}
       </div>
@@ -374,61 +359,58 @@
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
   <script>
-    function updateQuantity(itemId, action, value) {
-      let url = `/api/cart/${itemId}`;
-      let method = 'PUT';
-      let data = {};
-
-      if (action === 'set') {
-        data.quantity = parseInt(value);
-      } else if (action === 'increase') {
-        const input = document.querySelector(`.cart-item input[value="${value}"]`);
-        data.quantity = parseInt(input.value) + 1;
-      } else if (action === 'decrease') {
-        const input = document.querySelector(`.cart-item input[value="${value}"]`);
-        data.quantity = Math.max(1, parseInt(input.value) - 1);
+    function updateQuantity(itemId, change) {
+      const quantityInput = document.querySelector(`#quantity-${itemId}`);
+      let newQuantity = parseInt(quantityInput.value) + change;
+      
+      if (newQuantity < 1) {
+        newQuantity = 1;
       }
-
-      fetch(url, {
-        method: method,
+      
+      fetch(`/api/cart/${itemId}`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data)
+        body: JSON.stringify({ quantity: newQuantity })
       })
       .then(response => response.json())
       .then(data => {
         if (data.success) {
+          quantityInput.value = newQuantity;
           location.reload();
         } else {
-          alert(data.message || 'Failed to update quantity');
+          alert(data.message);
         }
       })
       .catch(error => {
         console.error('Error:', error);
-        alert('Failed to update quantity');
+        alert('An error occurred while updating the quantity');
       });
     }
 
     function removeItem(itemId) {
-      if (!confirm('Are you sure you want to remove this item from your cart?')) {
-        return;
-      }
-
       fetch(`/api/cart/${itemId}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
       })
       .then(response => response.json())
       .then(data => {
         if (data.success) {
+          const itemElement = document.querySelector(`#cart-item-${itemId}`);
+          if (itemElement) {
+            itemElement.remove();
+          }
           location.reload();
         } else {
-          alert(data.message || 'Failed to remove item');
+          alert(data.message);
         }
       })
       .catch(error => {
         console.error('Error:', error);
-        alert('Failed to remove item');
+        alert('An error occurred while removing the item');
       });
     }
   </script>

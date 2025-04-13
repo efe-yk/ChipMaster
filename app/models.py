@@ -18,6 +18,8 @@ class User(db.Model):
     comments = db.relationship('Comment', backref='user', lazy=True)
     ratings = db.relationship('Rating', backref='user', lazy=True)
     wishlists = db.relationship('Wishlist', backref='user', lazy=True)
+    addresses = db.relationship('Address', backref='user', lazy=True)
+    credit_cards = db.relationship('CreditCard', backref='user', lazy=True)
 
     def get_reset_token(self, expires_sec=1800):
         """
@@ -128,3 +130,32 @@ class Wishlist(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
     added_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Address(db.Model):
+    __tablename__ = 'addresses'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    full_name = db.Column(db.String(100), nullable=False)
+    street_address = db.Column(db.String(255), nullable=False)
+    city = db.Column(db.String(100), nullable=False)
+    state = db.Column(db.String(100), nullable=False)
+    country = db.Column(db.String(100), nullable=False, default='Turkey')
+    postal_code = db.Column(db.String(20), nullable=False)
+    address_type = db.Column(db.String(20), nullable=False, default='shipping')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class CreditCard(db.Model):
+    __tablename__ = 'credit_cards'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    card_holder = db.Column(db.String(100), nullable=False)
+    card_number = db.Column(db.String(16), nullable=True)
+    card_type = db.Column(db.String(50), nullable=False)
+    last_four = db.Column(db.String(4), nullable=False)
+    expiry_month = db.Column(db.Integer, nullable=False)
+    expiry_year = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

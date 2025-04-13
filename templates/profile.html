@@ -179,58 +179,115 @@
       background: #e94057;
     }
 
-    .activity-list {
-      margin-top: 2rem;
-    }
-
-    .activity-item {
+    /* Address and Card Styles */
+    .address-card, .card-item {
       background: #333;
-      padding: 1rem;
+      padding: 1.5rem;
       border-radius: 5px;
       margin-bottom: 1rem;
     }
 
-    .activity-header {
-      display: flex;
-      justify-content: space-between;
+    .address-card h3, .card-item h3 {
+      color: #ff5e62;
+      margin-bottom: 1rem;
+    }
+
+    .address-card p, .card-item p {
       margin-bottom: 0.5rem;
     }
 
-    .activity-type {
-      color: #ff5e62;
+    .card-number {
+      font-family: monospace;
+      letter-spacing: 2px;
     }
 
-    .activity-date {
-      color: #999;
-      font-size: 0.9rem;
-    }
-
-    .order-details {
-      margin-top: 1rem;
-    }
-
-    .order-items {
-      margin-top: 1rem;
-      padding-left: 1rem;
-      border-left: 2px solid #ff5e62;
-    }
-
-    .order-item {
-      margin-top: 0.5rem;
-      padding: 0.5rem;
-      background: #2a2a2a;
+    .delete-btn {
+      background: #ff4444;
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1rem;
       border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+      transition: background 0.3s;
     }
 
-    .status-processing { color: #ffd700; }
-    .status-in_transit { color: #00bfff; }
-    .status-delivered { color: #32cd32; }
-    .status-cancelled { color: #ff4444; }
-    .status-refunded { color: #ff8c00; }
+    .delete-btn:hover {
+      background: #cc0000;
+    }
 
-    .payment-status-pending { color: #ffd700; }
-    .payment-status-completed { color: #32cd32; }
-    .payment-status-failed { color: #ff4444; }
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: #222;
+      width: 90%;
+      max-width: 500px;
+      margin: 50px auto;
+      padding: 2rem;
+      border-radius: 10px;
+    }
+
+    .modal-title {
+      color: #ff5e62;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: #999;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 0.8rem;
+      background: #333;
+      border: 1px solid #444;
+      border-radius: 5px;
+      color: #eee;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #ff5e62;
+    }
+
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .cancel-btn {
+      background: #444;
+      color: #eee;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.3s;
+    }
+
+    .cancel-btn:hover {
+      background: #555;
+    }
   </style>
 </head>
 <body>
@@ -274,15 +331,21 @@
               </a>
             </li>
             <li>
-              <a href="#orders">
-                <ion-icon name="cart-outline"></ion-icon>
-                My Orders
+              <a href="#addresses">
+                <ion-icon name="location-outline"></ion-icon>
+                My Addresses
               </a>
             </li>
             <li>
-              <a href="#wishlist">
-                <ion-icon name="heart-outline"></ion-icon>
-                Wishlist
+              <a href="#payment-methods">
+                <ion-icon name="card-outline"></ion-icon>
+                Payment Methods
+              </a>
+            </li>
+            <li>
+              <a href="#orders">
+                <ion-icon name="cart-outline"></ion-icon>
+                My Orders
               </a>
             </li>
             <li>
@@ -296,6 +359,7 @@
 
         <!-- Main Content -->
         <div class="profile-content">
+          <!-- Personal Info Section -->
           <section id="personal-info">
             <h2 class="section-title">Personal Information</h2>
             <div class="info-grid">
@@ -312,108 +376,64 @@
                 <p>{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</p>
               </div>
             </div>
-            <button class="edit-btn">Edit Profile</button>
+            <button class="edit-btn" onclick="openEditProfileModal()">Edit Profile</button>
           </section>
 
-          <section id="orders" class="activity-list">
+          <!-- Addresses Section -->
+          <section id="addresses">
+            <h2 class="section-title">My Addresses</h2>
+            <button class="edit-btn" onclick="openAddAddressModal()">Add New Address</button>
+            <div id="addresses-container">
+              {% for address in user.addresses %}
+              <div class="address-card">
+                <h3>{{ address.address_type|title }} Address</h3>
+                <p>{{ address.full_name }}</p>
+                <p>{{ address.street_address }}</p>
+                <p>{{ address.city }}, {{ address.state }} {{ address.postal_code }}</p>
+                <p>{{ address.country }}</p>
+                <button class="delete-btn" onclick="deleteAddress({{ address.id }})">Delete Address</button>
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+
+          <!-- Payment Methods Section -->
+          <section id="payment-methods">
+            <h2 class="section-title">Payment Methods</h2>
+            <button class="edit-btn" onclick="openAddCardModal()">Add New Card</button>
+            <div id="cards-container">
+              {% for card in user.credit_cards %}
+              <div class="card-item">
+                <h3>{{ card.card_type|title }} Card</h3>
+                <p class="card-number">**** **** **** {{ card.last_four_digits }}</p>
+                <p>Expires: {{ card.expiry_date }}</p>
+                <button class="delete-btn" onclick="deleteCard({{ card.id }})">Delete Card</button>
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+
+          <!-- Orders Section -->
+          <section id="orders">
             <h2 class="section-title">Recent Orders</h2>
             <div id="orders-container">
               <!-- Orders will be loaded here -->
             </div>
           </section>
 
-          <script>
-            // Function to format date
-            function formatDate(dateString) {
-              const date = new Date(dateString);
-              return date.toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-              });
-            }
-
-            // Function to format price
-            function formatPrice(price) {
-              return new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD'
-              }).format(price);
-            }
-
-            // Function to load orders
-            function loadOrders() {
-              fetch('/orders')
-                .then(response => response.json())
-                .then(data => {
-                  const ordersContainer = document.getElementById('orders-container');
-                  if (data.orders.length === 0) {
-                    ordersContainer.innerHTML = '<p>No orders found.</p>';
-                    return;
-                  }
-
-                  const ordersHtml = data.orders.map(order => `
-                    <div class="activity-item">
-                      <div class="activity-header">
-                        <span class="activity-type">Order #${order.id}</span>
-                        <span class="activity-date">${formatDate(order.date)}</span>
-                      </div>
-                      <div class="order-details">
-                        <p>Status: <span class="status-${order.status.toLowerCase()}">${order.status}</span></p>
-                        <p>Payment Status: <span class="payment-status-${order.payment_status.toLowerCase()}">${order.payment_status}</span></p>
-                        <p>Total Items: ${order.total_items}</p>
-                        <p>Total Price: ${formatPrice(order.total_price)}</p>
-                        <div class="order-items">
-                          <h4>Items:</h4>
-                          ${order.items.map(item => `
-                            <div class="order-item">
-                              <p>${item.product_name}</p>
-                              <p>Quantity: ${item.quantity}</p>
-                              <p>Unit Price: ${formatPrice(item.unit_price)}</p>
-                              <p>Total: ${formatPrice(item.total_price)}</p>
-                            </div>
-                          `).join('')}
-                        </div>
-                      </div>
-                    </div>
-                  `).join('');
-
-                  ordersContainer.innerHTML = ordersHtml;
-                })
-                .catch(error => {
-                  console.error('Error loading orders:', error);
-                  document.getElementById('orders-container').innerHTML = '<p>Error loading orders. Please try again later.</p>';
-                });
-            }
-
-            // Load orders when the page loads
-            document.addEventListener('DOMContentLoaded', loadOrders);
-          </script>
-
-          <section id="wishlist" class="activity-list">
-            <h2 class="section-title">Wishlist</h2>
-            <!-- TODO: Implement wishlist -->
-            <div class="activity-item">
-              <div class="activity-header">
-                <span class="activity-type">High-Performance Processor</span>
-                <span class="activity-date">Added on March 14, 2024</span>
-              </div>
-              <p>$299.99</p>
-            </div>
-          </section>
-
+          <!-- Settings Section -->
           <section id="settings">
             <h2 class="section-title">Account Settings</h2>
             <div class="info-grid">
               <div class="info-card">
                 <h3>Password</h3>
                 <p>********</p>
-                <button class="edit-btn">Change Password</button>
+                <button class="edit-btn" onclick="openChangePasswordModal()">Change Password</button>
               </div>
               <div class="info-card">
-                <h3>Notifications</h3>
-                <p>Email notifications are enabled</p>
-                <button class="edit-btn">Manage Notifications</button>
+                <h3>Delete Account</h3>
+                <p>Permanently delete your account and all data</p>
+                <button class="delete-btn" onclick="openDeleteAccountModal()">Delete Account</button>
               </div>
             </div>
           </section>
@@ -422,8 +442,269 @@
     </div>
   </div>
 
+  <!-- Add Address Modal -->
+  <div id="addAddressModal" class="modal">
+    <div class="modal-content">
+      <h2 class="modal-title">Add New Address</h2>
+      <form action="{{ url_for('main.api_add_address') }}" method="POST">
+        <div class="form-group">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" required>
+        </div>
+        <div class="form-group">
+          <label for="street_address">Street Address</label>
+          <input type="text" id="street_address" name="street_address" required>
+        </div>
+        <div class="form-group">
+          <label for="city">City</label>
+          <input type="text" id="city" name="city" required>
+        </div>
+        <div class="form-group">
+          <label for="state">State</label>
+          <input type="text" id="state" name="state" required>
+        </div>
+        <div class="form-group">
+          <label for="postal_code">Postal Code</label>
+          <input type="text" id="postal_code" name="postal_code" required>
+        </div>
+        <div class="form-group">
+          <label for="address_type">Address Type</label>
+          <select id="address_type" name="address_type" required>
+            <option value="shipping">Shipping</option>
+            <option value="billing">Billing</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="cancel-btn" onclick="closeAddAddressModal()">Cancel</button>
+          <button type="submit" class="edit-btn">Add Address</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Card Modal -->
+  <div id="addCardModal" class="modal">
+    <div class="modal-content">
+      <h2 class="modal-title">Add New Card</h2>
+      <form action="{{ url_for('main.add_card') }}" method="POST">
+        <div class="form-group">
+          <label for="card_number">Card Number</label>
+          <input type="text" id="card_number" name="card_number" required>
+        </div>
+        <div class="form-group">
+          <label for="expiry_date">Expiry Date</label>
+          <input type="text" id="expiry_date" name="expiry_date" placeholder="MM/YY" required>
+        </div>
+        <div class="form-group">
+          <label for="cvv">CVV</label>
+          <input type="text" id="cvv" name="cvv" required>
+        </div>
+        <div class="form-group">
+          <label for="card_type">Card Type</label>
+          <select id="card_type" name="card_type" required>
+            <option value="visa">Visa</option>
+            <option value="mastercard">Mastercard</option>
+            <option value="amex">American Express</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="cancel-btn" onclick="closeAddCardModal()">Cancel</button>
+          <button type="submit" class="edit-btn">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-content">
+      <h2 class="modal-title">Change Password</h2>
+      <form action="{{ url_for('main.change_password') }}" method="POST">
+        <div class="form-group">
+          <label for="current_password">Current Password</label>
+          <input type="password" id="current_password" name="current_password" required>
+        </div>
+        <div class="form-group">
+          <label for="new_password">New Password</label>
+          <input type="password" id="new_password" name="new_password" required>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm New Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" required>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="cancel-btn" onclick="closeChangePasswordModal()">Cancel</button>
+          <button type="submit" class="edit-btn">Change Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Account Modal -->
+  <div id="deleteAccountModal" class="modal">
+    <div class="modal-content">
+      <h2 class="modal-title">Delete Account</h2>
+      <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+      <form action="{{ url_for('main.delete_account') }}" method="POST">
+        <div class="form-group">
+          <label for="password">Enter your password to confirm</label>
+          <input type="password" id="password" name="password" required>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="cancel-btn" onclick="closeDeleteAccountModal()">Cancel</button>
+          <button type="submit" class="delete-btn">Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+  <script>
+    // Modal Functions
+    function openAddAddressModal() {
+      document.getElementById('addAddressModal').style.display = 'block';
+    }
+
+    function closeAddAddressModal() {
+      document.getElementById('addAddressModal').style.display = 'none';
+    }
+
+    function openAddCardModal() {
+      document.getElementById('addCardModal').style.display = 'block';
+    }
+
+    function closeAddCardModal() {
+      document.getElementById('addCardModal').style.display = 'none';
+    }
+
+    function openChangePasswordModal() {
+      document.getElementById('changePasswordModal').style.display = 'block';
+    }
+
+    function closeChangePasswordModal() {
+      document.getElementById('changePasswordModal').style.display = 'none';
+    }
+
+    function openDeleteAccountModal() {
+      document.getElementById('deleteAccountModal').style.display = 'block';
+    }
+
+    function closeDeleteAccountModal() {
+      document.getElementById('deleteAccountModal').style.display = 'none';
+    }
+
+    // Close modals when clicking outside
+    window.onclick = function(event) {
+      if (event.target.className === 'modal') {
+        event.target.style.display = 'none';
+      }
+    }
+
+    // Delete Functions
+    function deleteAddress(addressId) {
+      if (confirm('Are you sure you want to delete this address?')) {
+        fetch(`/delete_address/${addressId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            location.reload();
+          } else {
+            alert('Error deleting address');
+          }
+        });
+      }
+    }
+
+    function deleteCard(cardId) {
+      if (confirm('Are you sure you want to delete this card?')) {
+        fetch(`/delete_card/${cardId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            location.reload();
+          } else {
+            alert('Error deleting card');
+          }
+        });
+      }
+    }
+
+    // Load Orders
+    function loadOrders() {
+      fetch('/orders')
+        .then(response => response.json())
+        .then(data => {
+          const ordersContainer = document.getElementById('orders-container');
+          if (data.orders.length === 0) {
+            ordersContainer.innerHTML = '<p>No orders found.</p>';
+            return;
+          }
+
+          const ordersHtml = data.orders.map(order => `
+            <div class="activity-item">
+              <div class="activity-header">
+                <span class="activity-type">Order #${order.id}</span>
+                <span class="activity-date">${formatDate(order.date)}</span>
+              </div>
+              <div class="order-details">
+                <p>Status: <span class="status-${order.status.toLowerCase()}">${order.status}</span></p>
+                <p>Payment Status: <span class="payment-status-${order.payment_status.toLowerCase()}">${order.payment_status}</span></p>
+                <p>Total Items: ${order.total_items}</p>
+                <p>Total Price: ${formatPrice(order.total_price)}</p>
+                <div class="order-items">
+                  <h4>Items:</h4>
+                  ${order.items.map(item => `
+                    <div class="order-item">
+                      <p>${item.product_name}</p>
+                      <p>Quantity: ${item.quantity}</p>
+                      <p>Unit Price: ${formatPrice(item.unit_price)}</p>
+                      <p>Total: ${formatPrice(item.total_price)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `).join('');
+
+          ordersContainer.innerHTML = ordersHtml;
+        })
+        .catch(error => {
+          console.error('Error loading orders:', error);
+          document.getElementById('orders-container').innerHTML = '<p>Error loading orders. Please try again later.</p>';
+        });
+    }
+
+    // Format Functions
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    function formatPrice(price) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD'
+      }).format(price);
+    }
+
+    // Load orders when the page loads
+    document.addEventListener('DOMContentLoaded', loadOrders);
+  </script>
 </body>
 </html> 

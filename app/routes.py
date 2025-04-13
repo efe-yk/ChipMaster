@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from app.models import db, User, Product, Comment, Rating, Wishlist, CartItem, Category
+from app.models import db, User, Product, Comment, Rating, Wishlist, CartItem, Category, Address, CreditCard, Order, OrderItem
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_mail import Message
 from app import mail
@@ -29,7 +29,31 @@ def index():
 
 @main.route('/home')
 def home():
-    return render_template('home.html')
+    # Get featured products from database
+    featured_products = Product.query.limit(4).all()
+    
+    # Prepare product data for template
+    product_list = []
+    for product in featured_products:
+        ratings = Rating.query.filter_by(product_id=product.id).all()
+        total_ratings = len(ratings)
+        try:
+            average_rating = sum(r.rating for r in ratings) / total_ratings if total_ratings > 0 else 0
+        except ZeroDivisionError:
+            average_rating = 0
+        
+        product_data = {
+            'id': product.id,
+            'name': product.name,
+            'description': product.description,
+            'price': float(product.price),
+            'image': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
+            'rating': average_rating,
+            'total_reviews': total_ratings
+        }
+        product_list.append(product_data)
+    
+    return render_template('home.html', featured_products=product_list)
 
 # User profile route
 @main.route('/profile')
@@ -194,47 +218,109 @@ def product_details(product_id):
 # Cart routes
 @main.route('/cart')
 def cart():
-    if not session.get('cart_items'):
-        session['cart_items'] = {}
-    
-    # Convert cart_items to dictionary if it's a list
-    if isinstance(session['cart_items'], list):
-        cart_dict = {}
-        for item_id in session['cart_items']:
-            cart_dict[str(item_id)] = 1
-        session['cart_items'] = cart_dict
-        session.modified = True
-    
-    if not session['cart_items']:
-        return render_template('cart.html', cart_items=None, subtotal=0, total=0)
-    
-    # Get products from database
     cart_items = []
     subtotal = 0
     
-    for product_id, quantity in session['cart_items'].items():
-        product = Product.query.get(int(product_id))
-        if product:
-            item = {
-                'id': product.id,
-                'name': product.name,
-                'model': product.model,
-                'stock_quantity': product.quantity_in_stock,
-                'price': float(product.price),
-                'quantity': quantity,
-                'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
-            }
-            cart_items.append(item)
-            subtotal += float(product.price) * quantity
+    if session.get('user_id'):
+        # Kullanıcı giriş yapmışsa veritabanından sepet öğelerini al
+        db_cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
+        
+        for cart_item in db_cart_items:
+            product = Product.query.get(cart_item.product_id)
+            if product:
+                item = {
+                    'id': product.id,
+                    'name': product.name,
+                    'model': product.model,
+                    'stock_quantity': product.quantity_in_stock,
+                    'price': float(product.price),
+                    'quantity': cart_item.quantity,
+                    'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
+                }
+                cart_items.append(item)
+                subtotal += float(product.price) * cart_item.quantity
+    else:
+        # Kullanıcı giriş yapmamışsa session'dan sepet öğelerini al
+        if not session.get('cart_items'):
+            session['cart_items'] = {}
+        
+        for product_id, quantity in session['cart_items'].items():
+            product = Product.query.get(int(product_id))
+            if product:
+                item = {
+                    'id': product.id,
+                    'name': product.name,
+                    'model': product.model,
+                    'stock_quantity': product.quantity_in_stock,
+                    'price': float(product.price),
+                    'quantity': quantity,
+                    'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
+                }
+                cart_items.append(item)
+                subtotal += float(product.price) * quantity
+    
+    if not cart_items:
+        return render_template('cart.html', cart_items=None, subtotal=0, total=0)
     
     total = subtotal  # Add shipping cost if needed
-    return render_template('cart.html', cart_items=cart_items, subtotal=subtotal, total=total)
+    can_checkout = session.get('logged_in', False)
+    return render_template('cart.html', 
+                         cart_items=cart_items, 
+                         subtotal=subtotal, 
+                         total=total,
+                         can_checkout=can_checkout)
 
 # Checkout route
-@main.route('/checkout')
+@main.route('/checkout', methods=['GET', 'POST'])
 @login_required
 def checkout():
-    return render_template('checkout.html')
+    # Get cart items
+    cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
+    if not cart_items:
+        flash('Your cart is empty', 'error')
+        return redirect(url_for('main.cart'))
+    
+    # Get user's addresses and credit cards
+    addresses = Address.query.filter_by(user_id=session['user_id']).all()
+    credit_cards = CreditCard.query.filter_by(user_id=session['user_id']).all()
+    
+    # Prepare cart items with product information
+    cart_items_with_products = []
+    subtotal = 0
+    for cart_item in cart_items:
+        product = Product.query.get(cart_item.product_id)
+        if product:
+            item = {
+                'id': cart_item.id,
+                'product': {
+                    'id': product.id,
+                    'name': product.name,
+                    'price': float(product.price),
+                    'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
+                },
+                'quantity': cart_item.quantity,
+                'total': float(product.price) * cart_item.quantity
+            }
+            cart_items_with_products.append(item)
+            subtotal += item['total']
+    
+    # Calculate totals
+    shipping_cost = 0 if subtotal > 100 else 10  # Free shipping over $100
+    tax = subtotal * 0.18  # 18% tax
+    total = subtotal + shipping_cost + tax
+    
+    # Get current user
+    user = User.query.filter_by(username=session.get('username')).first()
+    
+    return render_template('checkout.html',
+                         cart_items=cart_items_with_products,
+                         subtotal=subtotal,
+                         shipping_cost=shipping_cost,
+                         tax=tax,
+                         total=total,
+                         addresses=addresses,
+                         credit_cards=credit_cards,
+                         user=user)
 
 # API routes
 @main.route('/api/cart/add/<int:product_id>', methods=['POST'])
@@ -242,40 +328,20 @@ def add_to_cart(product_id):
     # Find product in database
     product = Product.query.get_or_404(product_id)
     
-    if 'cart_items' not in session:
-        session['cart_items'] = {}
-    
-    # Convert cart_items to dictionary if it's a list
-    if isinstance(session['cart_items'], list):
-        cart_dict = {}
-        for item_id in session['cart_items']:
-            cart_dict[str(item_id)] = 1
-        session['cart_items'] = cart_dict
-    
-    # Convert to string because session only accepts string keys
-    product_id_str = str(product_id)
-    
-    # If product already in cart, increment quantity
-    if product_id_str in session['cart_items']:
-        if session['cart_items'][product_id_str] < product.quantity_in_stock:
-            session['cart_items'][product_id_str] += 1
-            
-            # Update quantity in database if user is logged in
-            if session.get('user_id'):
-                cart_item = CartItem.query.filter_by(
-                    user_id=session['user_id'],
-                    product_id=product_id
-                ).first()
-                if cart_item:
-                    cart_item.quantity += 1
-                    db.session.commit()
-        else:
-            return jsonify({'success': False, 'message': 'Not enough stock available'})
-    else:
-        session['cart_items'][product_id_str] = 1
+    if session.get('user_id'):
+        # Kullanıcı giriş yapmışsa veritabanına ekle/güncelle
+        cart_item = CartItem.query.filter_by(
+            user_id=session['user_id'],
+            product_id=product_id
+        ).first()
         
-        # Add to database if user is logged in
-        if session.get('user_id'):
+        if cart_item:
+            if cart_item.quantity < product.quantity_in_stock:
+                cart_item.quantity += 1
+                db.session.commit()
+            else:
+                return jsonify({'success': False, 'message': 'Not enough stock available'})
+        else:
             cart_item = CartItem(
                 user_id=session['user_id'],
                 product_id=product_id,
@@ -283,9 +349,23 @@ def add_to_cart(product_id):
             )
             db.session.add(cart_item)
             db.session.commit()
+    else:
+        # Kullanıcı giriş yapmamışsa session'da sakla
+        if 'cart_items' not in session:
+            session['cart_items'] = {}
+        
+        product_id_str = str(product_id)
+        
+        if product_id_str in session['cart_items']:
+            if session['cart_items'][product_id_str] < product.quantity_in_stock:
+                session['cart_items'][product_id_str] += 1
+            else:
+                return jsonify({'success': False, 'message': 'Not enough stock available'})
+        else:
+            session['cart_items'][product_id_str] = 1
+        
+        session.modified = True
     
-    # Mark the session as modified
-    session.modified = True
     return jsonify({'success': True})
 
 @main.route('/api/cart/<int:item_id>', methods=['PUT', 'DELETE'])
@@ -293,28 +373,27 @@ def manage_cart_item(item_id):
     # Check if product exists
     product = Product.query.get_or_404(item_id)
     
-    if 'cart_items' not in session:
-        return jsonify({'success': False, 'message': 'Cart is empty'})
-
-    item_id_str = str(item_id)
-    
     if request.method == 'DELETE':
-        if item_id_str in session['cart_items']:
-            del session['cart_items'][item_id_str]
-            session.modified = True
-            
-            # Delete from database if user is logged in
-            if session.get('user_id'):
-                cart_item = CartItem.query.filter_by(
-                    user_id=session['user_id'],
-                    product_id=item_id
-                ).first()
-                if cart_item:
-                    db.session.delete(cart_item)
-                    db.session.commit()
-            
-            return jsonify({'success': True})
-        return jsonify({'success': False, 'message': 'Item not found in cart'})
+        if session.get('user_id'):
+            # Kullanıcı giriş yapmışsa veritabanından sil
+            cart_item = CartItem.query.filter_by(
+                user_id=session['user_id'],
+                product_id=item_id
+            ).first()
+            if cart_item:
+                db.session.delete(cart_item)
+                db.session.commit()
+                return jsonify({'success': True})
+            return jsonify({'success': False, 'message': 'Item not found in cart'})
+        else:
+            # Kullanıcı giriş yapmamışsa session'dan sil
+            if 'cart_items' in session:
+                item_id_str = str(item_id)
+                if item_id_str in session['cart_items']:
+                    del session['cart_items'][item_id_str]
+                    session.modified = True
+                    return jsonify({'success': True})
+            return jsonify({'success': False, 'message': 'Item not found in cart'})
     
     # Update quantity
     data = request.get_json()
@@ -328,23 +407,26 @@ def manage_cart_item(item_id):
     if quantity > product.quantity_in_stock:
         return jsonify({'success': False, 'message': 'Not enough stock available'})
     
-    if item_id_str in session['cart_items']:
-        session['cart_items'][item_id_str] = quantity
-        session.modified = True
-        
-        # Update quantity in database if user is logged in
-        if session.get('user_id'):
-            cart_item = CartItem.query.filter_by(
-                user_id=session['user_id'],
-                product_id=item_id
-            ).first()
-            if cart_item:
-                cart_item.quantity = quantity
-                db.session.commit()
-        
-        return jsonify({'success': True})
-    
-    return jsonify({'success': False, 'message': 'Item not found in cart'})
+    if session.get('user_id'):
+        # Kullanıcı giriş yapmışsa veritabanını güncelle
+        cart_item = CartItem.query.filter_by(
+            user_id=session['user_id'],
+            product_id=item_id
+        ).first()
+        if cart_item:
+            cart_item.quantity = quantity
+            db.session.commit()
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': 'Item not found in cart'})
+    else:
+        # Kullanıcı giriş yapmamışsa session'ı güncelle
+        if 'cart_items' in session:
+            item_id_str = str(item_id)
+            if item_id_str in session['cart_items']:
+                session['cart_items'][item_id_str] = quantity
+                session.modified = True
+                return jsonify({'success': True})
+        return jsonify({'success': False, 'message': 'Item not found in cart'})
 
 @main.route('/api/wishlist/<int:product_id>', methods=['POST'])
 def toggle_wishlist(product_id):
@@ -525,3 +607,312 @@ def logout():
     session.clear()
     flash("You have been successfully logged out.", "success")
     return redirect(url_for('main.login'))
+
+@main.route('/orders')
+@login_required
+def orders():
+    # Get user's orders
+    user_orders = Order.query.filter_by(user_id=session['user_id']).order_by(Order.created_at.desc()).all()
+    
+    return render_template('orders.html', orders=user_orders)
+
+@main.route('/add_address', methods=['POST'])
+@login_required
+def add_address():
+    full_name = request.form.get('full_name')
+    street_address = request.form.get('street_address')
+    city = request.form.get('city')
+    state = request.form.get('state')
+    postal_code = request.form.get('postal_code')
+    
+    if not all([full_name, street_address, city, state, postal_code]):
+        flash('Please fill in all fields', 'error')
+        return redirect(url_for('main.profile'))
+    
+    address = Address(
+        user_id=session['user_id'],
+        full_name=full_name,
+        street_address=street_address,
+        city=city,
+        state=state,
+        postal_code=postal_code
+    )
+    
+    db.session.add(address)
+    db.session.commit()
+    
+    flash('Address added successfully', 'success')
+    return redirect(url_for('main.profile'))
+
+@main.route('/add_card', methods=['POST'])
+@login_required
+def add_card():
+    card_holder = request.form.get('card_holder')
+    card_number = request.form.get('card_number')
+    expiry_month = request.form.get('expiry_month')
+    expiry_year = request.form.get('expiry_year')
+    card_type = request.form.get('card_type')
+    
+    if not all([card_holder, card_number, expiry_month, expiry_year, card_type]):
+        flash('Please fill in all fields', 'error')
+        return redirect(url_for('main.profile'))
+    
+    # Get last 4 digits of card number
+    last_four = card_number[-4:]
+    
+    card = CreditCard(
+        user_id=session['user_id'],
+        card_holder=card_holder,
+        card_number=card_number,
+        card_type=card_type,
+        last_four=last_four,
+        expiry_month=expiry_month,
+        expiry_year=expiry_year
+    )
+    
+    db.session.add(card)
+    db.session.commit()
+    
+    flash('Card added successfully', 'success')
+    return redirect(url_for('main.profile'))
+
+@main.route('/api/address/<int:address_id>', methods=['DELETE'])
+@login_required
+def delete_address(address_id):
+    address = Address.query.get_or_404(address_id)
+    
+    if address.user_id != session['user_id']:
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+    
+    db.session.delete(address)
+    db.session.commit()
+    
+    return jsonify({'success': True})
+
+@main.route('/api/card/<int:card_id>', methods=['DELETE'])
+@login_required
+def delete_card(card_id):
+    card = CreditCard.query.get_or_404(card_id)
+    
+    if card.user_id != session['user_id']:
+        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
+    
+    db.session.delete(card)
+    db.session.commit()
+    
+    return jsonify({'success': True})
+
+@main.route('/edit_profile', methods=['POST'])
+@login_required
+def edit_profile():
+    user = User.query.get(session['user_id'])
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('main.login'))
+    
+    username = request.form.get('username')
+    email = request.form.get('email')
+    
+    if username:
+        user.username = username
+    if email:
+        user.email = email
+    
+    try:
+        db.session.commit()
+        flash('Profile updated successfully!', 'success')
+    except IntegrityError:
+        db.session.rollback()
+        flash('Username or email already exists.', 'error')
+    
+    return redirect(url_for('main.profile'))
+
+@main.route('/api/address/add', methods=['POST'])
+def api_add_address():
+    if not session.get('logged_in'):
+        return jsonify({'success': False, 'message': 'Please log in to add an address.'}), 401
+
+    data = request.form
+    required_fields = ['full_name', 'street_address', 'city', 'state', 'postal_code', 'address_type']
+    
+    if not all(field in data for field in required_fields):
+        return jsonify({'success': False, 'message': 'All fields are required.'}), 400
+
+    try:
+        address = Address(
+            user_id=session['user_id'],
+            full_name=data['full_name'],
+            street_address=data['street_address'],
+            city=data['city'],
+            state=data['state'],
+            country=data.get('country', 'Turkey'),
+            postal_code=data['postal_code'],
+            address_type=data['address_type']
+        )
+        db.session.add(address)
+        db.session.commit()
+        flash('Address added successfully!', 'success')
+        return redirect(url_for('main.profile'))
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@main.route('/change_password', methods=['POST'])
+@login_required
+def change_password():
+    user = User.query.get(session['user_id'])
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('main.login'))
+    
+    current_password = request.form.get('current_password')
+    new_password = request.form.get('new_password')
+    confirm_password = request.form.get('confirm_password')
+    
+    if not all([current_password, new_password, confirm_password]):
+        flash('Please fill in all fields', 'error')
+        return redirect(url_for('main.profile'))
+    
+    if not check_password_hash(user.password, current_password):
+        flash('Current password is incorrect', 'error')
+        return redirect(url_for('main.profile'))
+    
+    if new_password != confirm_password:
+        flash('New passwords do not match', 'error')
+        return redirect(url_for('main.profile'))
+    
+    user.password = generate_password_hash(new_password, method='scrypt')
+    db.session.commit()
+    
+    flash('Password changed successfully!', 'success')
+    return redirect(url_for('main.profile'))
+
+@main.route('/delete_account', methods=['POST'])
+@login_required
+def delete_account():
+    user = User.query.get(session['user_id'])
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('main.login'))
+    
+    password = request.form.get('password')
+    if not password:
+        flash('Please enter your password', 'error')
+        return redirect(url_for('main.profile'))
+    
+    if not check_password_hash(user.password, password):
+        flash('Incorrect password', 'error')
+        return redirect(url_for('main.profile'))
+    
+    try:
+        # Delete all associated data
+        Address.query.filter_by(user_id=user.id).delete()
+        CreditCard.query.filter_by(user_id=user.id).delete()
+        Wishlist.query.filter_by(user_id=user.id).delete()
+        CartItem.query.filter_by(user_id=user.id).delete()
+        Order.query.filter_by(user_id=user.id).delete()
+        
+        # Delete the user
+        db.session.delete(user)
+        db.session.commit()
+        
+        # Clear the session
+        session.clear()
+        flash('Your account has been successfully deleted.', 'success')
+        return redirect(url_for('main.home'))
+    except Exception as e:
+        db.session.rollback()
+        flash('An error occurred while deleting your account.', 'error')
+        return redirect(url_for('main.profile'))
+
+# Place order endpoint
+@main.route('/api/place-order', methods=['POST'])
+@login_required
+def place_order():
+    data = request.get_json()
+    
+    if not data or not all([data.get('shipping_address_id'), 
+                          data.get('billing_address_id'), 
+                          data.get('card_id')]):
+        return jsonify({
+            'success': False,
+            'message': 'Missing required fields'
+        })
+    
+    try:
+        # Get cart items
+        cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
+        if not cart_items:
+            return jsonify({
+                'success': False,
+                'message': 'Your cart is empty'
+            })
+        
+        # Get addresses and card
+        shipping_address = Address.query.get(data['shipping_address_id'])
+        billing_address = Address.query.get(data['billing_address_id'])
+        credit_card = CreditCard.query.get(data['card_id'])
+        
+        if not all([shipping_address, billing_address, credit_card]):
+            return jsonify({
+                'success': False,
+                'message': 'Invalid address or credit card'
+            })
+        
+        # Calculate totals
+        subtotal = sum(item.quantity * item.product.price for item in cart_items)
+        tax = subtotal * 0.18  # 18% tax
+        shipping_cost = 0 if subtotal > 100 else 10  # Free shipping over $100
+        total = subtotal + tax + shipping_cost
+        
+        # Create order
+        order = Order(
+            user_id=session['user_id'],
+            total_price=total,
+            delivery_address=f"{shipping_address.full_name}, {shipping_address.street_address}, {shipping_address.city}, {shipping_address.state} {shipping_address.postal_code}",
+            billing_address=f"{billing_address.full_name}, {billing_address.street_address}, {billing_address.city}, {billing_address.state} {billing_address.postal_code}",
+            status='processing',
+            payment_status='completed',
+            payment_method=f"{credit_card.card_type} ending in {credit_card.last_four_digits}"
+        )
+        db.session.add(order)
+        
+        # Create order items and update stock
+        for cart_item in cart_items:
+            if cart_item.quantity > cart_item.product.quantity_in_stock:
+                db.session.rollback()
+                return jsonify({
+                    'success': False,
+                    'message': f'Not enough stock for {cart_item.product.name}'
+                })
+            
+            # Update product stock
+            cart_item.product.quantity_in_stock -= cart_item.quantity
+            
+            # Create order item
+            order_item = OrderItem(
+                order=order,
+                product_id=cart_item.product_id,
+                quantity=cart_item.quantity,
+                unit_price=cart_item.product.price,
+                total_price=cart_item.quantity * cart_item.product.price
+            )
+            db.session.add(order_item)
+        
+        # Clear cart
+        CartItem.query.filter_by(user_id=session['user_id']).delete()
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Order placed successfully!',
+            'redirect_url': url_for('main.orders')
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'message': 'An error occurred while processing your order'
+        })
