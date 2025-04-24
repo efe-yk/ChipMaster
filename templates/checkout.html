@@ -257,15 +257,14 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {% for item in cart_items %}
+                  {% for item in cart_products %}
                   <tr>
                     <td>
                       <div class="d-flex align-items-center">
-                        <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" class="product-image me-3">
-                        <span class="product-name">{{ item.product.name }}</span>
+                        <span class="product-name">{{ item.name }}</span>
                       </div>
                     </td>
-                    <td>${{ "%.2f"|format(item.product.price) }}</td>
+                    <td>${{ "%.2f"|format(item.price) }}</td>
                     <td>{{ item.quantity }}</td>
                     <td>${{ "%.2f"|format(item.total) }}</td>
                   </tr>
@@ -329,20 +328,8 @@
             <div class="card-body">
               <div class="order-total">
                 <div class="total-row">
-                  <span>Subtotal:</span>
-                  <span class="amount">${{ "%.2f"|format(subtotal) }}</span>
-                </div>
-                <div class="total-row">
-                  <span>Shipping:</span>
-                  <span class="amount">${{ "%.2f"|format(shipping_cost) }}</span>
-                </div>
-                <div class="total-row">
-                  <span>Tax (18%):</span>
-                  <span class="amount">${{ "%.2f"|format(tax) }}</span>
-                </div>
-                <div class="total-row">
                   <span>Total:</span>
-                  <span class="amount">${{ "%.2f"|format(total) }}</span>
+                  <span class="amount">${{ "%.2f"|format(cart_total) }}</span>
                 </div>
               </div>
             </div>
@@ -459,147 +446,40 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     let selectedShippingAddress = null;
-    let selectedBillingAddress = null;
     let selectedCard = null;
-
-    // Modal Functions
-    function openAddAddressModal(type) {
-      document.getElementById('address_type_input').value = type;
-      document.getElementById('addAddressModal').style.display = 'block';
-    }
-
-    function closeAddAddressModal() {
-      document.getElementById('addAddressModal').style.display = 'none';
-    }
-
-    function openAddCardModal() {
-      document.getElementById('addCardModal').style.display = 'block';
-    }
-
-    function closeAddCardModal() {
-      document.getElementById('addCardModal').style.display = 'none';
-    }
-
-    // Selection Functions
-    function selectAddress(type, addressId) {
-      if (type === 'shipping') {
-        selectedShippingAddress = addressId;
-        document.querySelectorAll('#shipping-addresses .address-card').forEach(card => {
-          card.classList.remove('selected');
-        });
-        event.currentTarget.classList.add('selected');
-        
-        // If "Same as shipping" is checked, update billing address
-        if (document.getElementById('same-as-shipping').checked) {
-          selectedBillingAddress = addressId;
-        }
-      } else {
-        selectedBillingAddress = addressId;
-        document.querySelectorAll('#billing-addresses .address-card').forEach(card => {
-          card.classList.remove('selected');
-        });
-        event.currentTarget.classList.add('selected');
-      }
-      updateCheckoutButton();
-    }
-
-    function selectCard(cardId) {
-      selectedCard = cardId;
-      document.querySelectorAll('#payment-methods .card-item').forEach(card => {
-        card.classList.remove('selected');
-      });
-      event.currentTarget.classList.add('selected');
-      updateCheckoutButton();
-    }
-
-    function toggleBillingAddress() {
-      const sameAsShipping = document.getElementById('same-as-shipping').checked;
-      const billingAddresses = document.getElementById('billing-addresses');
-      
-      if (sameAsShipping) {
-        billingAddresses.style.display = 'none';
-        selectedBillingAddress = selectedShippingAddress;
-      } else {
-        billingAddresses.style.display = 'block';
-      }
-      
-      updateCheckoutButton();
-    }
-
-    function updateCheckoutButton() {
-      const button = document.getElementById('place-order-btn');
-      if (selectedShippingAddress && selectedBillingAddress && selectedCard) {
-        button.disabled = false;
-      } else {
-        button.disabled = true;
-      }
-    }
-
-    // Place order
-    document.getElementById('place-order-btn').addEventListener('click', function() {
-      if (!selectedShippingAddress || !selectedBillingAddress || !selectedCard) {
-        alert('Please select shipping address, billing address and payment method');
-        return;
-      }
-
-      fetch('{{ url_for("main.place_order") }}', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          shipping_address_id: selectedShippingAddress,
-          billing_address_id: selectedBillingAddress,
-          card_id: selectedCard
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          window.location.href = data.redirect_url;
-        } else {
-          alert(data.message || 'An error occurred');
-        }
-      })
-      .catch(error => {
-        alert('An error occurred while placing your order');
-      });
-    });
-
-    // Close modals when clicking outside
-    window.onclick = function(event) {
-      if (event.target.className === 'modal') {
-        event.target.style.display = 'none';
-      }
-    }
 
     // Handle form submissions
     document.querySelectorAll('form').forEach(form => {
       form.addEventListener('submit', function(event) {
-        event.preventDefault();
+        if (form.id !== 'checkoutForm') {
+          event.preventDefault();
+        }
+        
         const formData = new FormData(this);
         
-        fetch(this.action, {
-          method: 'POST',
-          body: formData
-        })
-        .then(response => {
-          if (response.redirected) {
-            window.location.href = response.url;
-            return;
-          }
-          return response.json();
-        })
-        .then(data => {
-          if (data && !data.success) {
-            alert(data.message || 'An error occurred');
-          } else {
-            location.reload();
-          }
-        })
-        .catch(error => {
-          console.error('Error:', error);
-        });
+        if (form.id !== 'checkoutForm') {
+          fetch(this.action, {
+            method: 'POST',
+            body: formData
+          })
+          .then(response => {
+            if (response.redirected) {
+              window.location.href = response.url;
+              return;
+            }
+            return response.json();
+          })
+          .then(data => {
+            if (data && !data.success) {
+              alert(data.message || 'An error occurred');
+            } else {
+              location.reload();
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+          });
+        }
       });
     });
   </script>
