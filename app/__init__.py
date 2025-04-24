@@ -4,6 +4,9 @@ from flask_mail import Mail
 from app.config import Config
 from app.logger import setup_logger
 
+import pymysql
+pymysql.install_as_MySQLdb()
+
 db = SQLAlchemy()
 mail = Mail()
 

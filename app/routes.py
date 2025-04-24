@@ -6,6 +6,7 @@ from app import mail
 from sqlalchemy.exc import IntegrityError
 from app.logger import log_user_action
 from functools import wraps
+from decimal import Decimal
 
 main = Blueprint('main', __name__)
 
@@ -274,12 +275,74 @@ def cart():
 @main.route('/checkout', methods=['GET', 'POST'])
 @login_required
 def checkout():
-    # Get cart items
+    if request.method == 'POST':
+        # Process order creation
+        shipping_address_id = request.form.get('shipping_address')
+        billing_address_id = shipping_address_id
+        credit_card_id = request.form.get('credit_card')
+        if not shipping_address_id or not credit_card_id:
+            flash('Please select shipping address and payment method', 'error')
+            return redirect(url_for('main.checkout'))
+
+        # Retrieve cart items
+        cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
+        if not cart_items:
+            flash('Your cart is empty', 'error')
+            return redirect(url_for('main.cart'))
+
+        # Retrieve user selections
+        shipping_address = Address.query.get(shipping_address_id)
+        billing_address = Address.query.get(billing_address_id)
+        credit_card = CreditCard.query.get(credit_card_id)
+        if not all([shipping_address, billing_address, credit_card]):
+            flash('Invalid address or payment method', 'error')
+            return redirect(url_for('main.checkout'))
+
+        # Calculate totals (using floats to avoid Decimal/float issues)
+        subtotal = sum(item.quantity * float(item.product.price) for item in cart_items)
+        tax = subtotal * 0.18
+        shipping_cost = 0 if subtotal > 100 else 10
+        total = subtotal + tax + shipping_cost
+
+        # Create the Order
+        order = Order(
+            user_id=session['user_id'],
+            total_price=total,
+            delivery_address=f"{shipping_address.full_name}, {shipping_address.street_address}, {shipping_address.city}, {shipping_address.state} {shipping_address.postal_code}",
+            billing_address=f"{billing_address.full_name}, {billing_address.street_address}, {billing_address.city}, {billing_address.state} {billing_address.postal_code}",
+            status='processing',
+            payment_status='completed',
+            payment_method=f"{credit_card.card_type} ending in {credit_card.last_four}"
+        )
+        db.session.add(order)
+
+        # Create OrderItems and update stock
+        for cart_item in cart_items:
+            if cart_item.quantity > cart_item.product.quantity_in_stock:
+                db.session.rollback()
+                flash(f'Not enough stock for {cart_item.product.name}', 'error')
+                return redirect(url_for('main.checkout'))
+            cart_item.product.quantity_in_stock -= cart_item.quantity
+            order_item = OrderItem(
+                order=order,
+                product_id=cart_item.product_id,
+                quantity=cart_item.quantity,
+                unit_price=cart_item.product.price,
+                total_price=cart_item.quantity * cart_item.product.price
+            )
+            db.session.add(order_item)
+
+        # Clear the cart and commit
+        CartItem.query.filter_by(user_id=session['user_id']).delete()
+        db.session.commit()
+        # Redirect to order success page with details
+        return redirect(url_for('main.order_success', order_id=order.id))
+
+    # GET request: retrieve cart items
     cart_items = CartItem.query.filter_by(user_id=session['user_id']).all()
     if not cart_items:
         flash('Your cart is empty', 'error')
         return redirect(url_for('main.cart'))
-    
     # Get user's addresses and credit cards
     addresses = Address.query.filter_by(user_id=session['user_id']).all()
     credit_cards = CreditCard.query.filter_by(user_id=session['user_id']).all()
@@ -304,10 +367,10 @@ def checkout():
             cart_items_with_products.append(item)
             subtotal += item['total']
     
-    # Calculate totals
-    shipping_cost = 0 if subtotal > 100 else 10  # Free shipping over $100
-    tax = subtotal * 0.18  # 18% tax
-    total = subtotal + shipping_cost + tax
+    # Calculate totals (using float arithmetic)
+    tax = subtotal * 0.18
+    shipping_cost = 0 if subtotal > 100 else 10
+    total = subtotal + tax + shipping_cost
     
     # Get current user
     user = User.query.filter_by(username=session.get('username')).first()
@@ -315,8 +378,8 @@ def checkout():
     return render_template('checkout.html',
                          cart_items=cart_items_with_products,
                          subtotal=subtotal,
-                         shipping_cost=shipping_cost,
                          tax=tax,
+                         shipping_cost=shipping_cost,
                          total=total,
                          addresses=addresses,
                          credit_cards=credit_cards,
@@ -859,10 +922,10 @@ def place_order():
                 'message': 'Invalid address or credit card'
             })
         
-        # Calculate totals
-        subtotal = sum(item.quantity * item.product.price for item in cart_items)
-        tax = subtotal * 0.18  # 18% tax
-        shipping_cost = 0 if subtotal > 100 else 10  # Free shipping over $100
+        # Calculate totals (using floats to avoid Decimal/float issues)
+        subtotal = sum(item.quantity * float(item.product.price) for item in cart_items)
+        tax = subtotal * 0.18
+        shipping_cost = 0 if subtotal > 100 else 10
         total = subtotal + tax + shipping_cost
         
         # Create order
@@ -873,7 +936,7 @@ def place_order():
             billing_address=f"{billing_address.full_name}, {billing_address.street_address}, {billing_address.city}, {billing_address.state} {billing_address.postal_code}",
             status='processing',
             payment_status='completed',
-            payment_method=f"{credit_card.card_type} ending in {credit_card.last_four_digits}"
+            payment_method=f"{credit_card.card_type} ending in {credit_card.last_four}"
         )
         db.session.add(order)
         
@@ -916,3 +979,10 @@ def place_order():
             'success': False,
             'message': 'An error occurred while processing your order'
         })
+
+@main.route('/order-success/<int:order_id>')
+@login_required
+def order_success(order_id):
+    # Show a success page with order details
+    order = Order.query.get_or_404(order_id)
+    return render_template('order_success.html', order=order)

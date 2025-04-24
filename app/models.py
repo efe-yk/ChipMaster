@@ -91,6 +91,8 @@ class Order(db.Model):
     status = db.Column(db.Enum('processing', 'in_transit', 'delivered', 'cancelled', 'refunded'), default='processing')
     total_price = db.Column(db.Numeric(10, 2))
     delivery_address = db.Column(db.String(255))
+    billing_address = db.Column(db.String(255))
+    payment_method = db.Column(db.String(100))
     payment_status = db.Column(db.Enum('pending', 'completed', 'failed'), default='pending')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

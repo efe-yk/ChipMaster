@@ -535,37 +535,6 @@
       }
     }
 
-    // Place order
-    document.getElementById('place-order-btn').addEventListener('click', function() {
-      if (!selectedShippingAddress || !selectedBillingAddress || !selectedCard) {
-        alert('Please select shipping address, billing address and payment method');
-        return;
-      }
-
-      fetch('{{ url_for("main.place_order") }}', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          shipping_address_id: selectedShippingAddress,
-          billing_address_id: selectedBillingAddress,
-          card_id: selectedCard
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          window.location.href = data.redirect_url;
-        } else {
-          alert(data.message || 'An error occurred');
-        }
-      })
-      .catch(error => {
-        alert('An error occurred while placing your order');
-      });
-    });
-
     // Close modals when clicking outside
     window.onclick = function(event) {
       if (event.target.className === 'modal') {
@@ -576,6 +545,10 @@
     // Handle form submissions
     document.querySelectorAll('form').forEach(form => {
       form.addEventListener('submit', function(event) {
+        // If this is the checkout form, let it submit normally to follow redirect
+        if (this.id === 'checkoutForm') {
+          return;
+        }
         event.preventDefault();
         const formData = new FormData(this);
         
