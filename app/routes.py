@@ -128,7 +128,7 @@ def products():
             'distributor_info': product.distributor_info,
             'price': float(product.price),
             'stock_quantity': product.quantity_in_stock,
-            'image': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
+            'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
             'rating': average_rating,
             'total_reviews': total_ratings
         }

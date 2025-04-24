@@ -64,6 +64,7 @@ class Product(db.Model):
     price = db.Column(db.Numeric(10, 2), nullable=False)
     warranty_status = db.Column(db.String(50))
     distributor_info = db.Column(db.String(255))
+    image = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
