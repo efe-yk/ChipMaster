@@ -56,23 +56,6 @@
                     <p>No shipping addresses found. Please add one in your <a href="{{ url_for('main.profile') }}">profile</a>.</p>
                 {% endif %}
 
-                <!-- Billing Address -->
-                <h4 class="mb-3">Billing Address</h4>
-                {% if addresses %}
-                    <div class="mb-3">
-                        <select class="custom-select d-block w-100" name="billing_address" required>
-                            <option value="">Choose...</option>
-                            {% for address in addresses %}
-                            <option value="{{ address.id }}" {% if address.is_default %}selected{% endif %}>
-                                {{ address.full_name }} - {{ address.street_address }}, {{ address.city }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% else %}
-                    <p>No billing addresses found. Please add one in your <a href="{{ url_for('main.profile') }}">profile</a>.</p>
-                {% endif %}
-
                 <!-- Payment -->
                 <h4 class="mb-3">Payment</h4>
                 {% if credit_cards %}
