@@ -490,27 +490,6 @@
           </div>
         </div>
 
-        {% if session.get('logged_in') and product.can_review %}
-        <div class="comment-form">
-          <h3>Write a Review</h3>
-          <form onsubmit="submitReview(event)">
-            <div class="rating-input">
-              {% for i in range(1, 6) %}
-              <button type="button" class="star-btn" onclick="setRating({{ i }})">
-                <ion-icon name="star-outline"></ion-icon>
-              </button>
-              {% endfor %}
-            </div>
-            <textarea class="comment-textarea" placeholder="Share your thoughts about this product..." required></textarea>
-            <button type="submit" class="submit-btn">Submit Review</button>
-          </form>
-        </div>
-        {% elif not session.get('logged_in') %}
-        <div class="login-prompt">
-          <p>Please <a href="{{ url_for('main.login') }}">log in</a> to write a review</p>
-        </div>
-        {% endif %}
-
         <div class="comments-list">
           {% for comment in product.comments %}
           <div class="comment-card">
@@ -520,15 +499,15 @@
                 <div>
                   <div class="username">{{ comment.username }}</div>
                   <div class="comment-rating">
-                    {% for i in range(comment.rating) %}
+                    {% for i in range(comment.rating|default(0)|int) %}
                     <ion-icon name="star"></ion-icon>
                     {% endfor %}
                   </div>
                 </div>
               </div>
-              <div class="comment-date">{{ comment.date }}</div>
+              <div class="comment-date">{{ comment.date or '' }}</div>
             </div>
-            <p class="comment-text">{{ comment.text }}</p>
+            <p class="comment-text">{{ comment.text or '' }}</p>
           </div>
           {% endfor %}
         </div>
@@ -541,52 +520,8 @@
   <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
 
   <script>
-    let selectedRating = 0;
-
-    function setRating(rating) {
-      selectedRating = rating;
-      const stars = document.querySelectorAll('.rating-input .star-btn ion-icon');
-      stars.forEach((star, index) => {
-        star.name = index < rating ? 'star' : 'star-outline';
-      });
-    }
-
-    function submitReview(event) {
-      event.preventDefault();
-      if (selectedRating === 0) {
-        alert('Please select a rating');
-        return;
-      }
-
-      const comment = event.target.querySelector('textarea').value;
-      
-      fetch('/api/reviews/{{ product.id }}', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          rating: selectedRating,
-          comment: comment
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          location.reload();
-        } else {
-          alert('Failed to submit review. Please try again.');
-        }
-      });
-    }
-
     function toggleWishlist(productId) {
-      fetch(`/api/wishlist/${productId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
+      fetch(`/api/wishlist/${productId}`, { method: 'POST' })
       .then(response => response.json())
       .then(data => {
         if (data.success) {
@@ -596,12 +531,7 @@
     }
 
     function addToCart(productId) {
-      fetch(`/api/cart/add/${productId}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      })
+      fetch(`/api/cart/add/${productId}`, { method: 'POST' })
       .then(response => response.json())
       .then(data => {
         if (data.success) {

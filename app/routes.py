@@ -36,12 +36,9 @@ def home():
     # Prepare product data for template
     product_list = []
     for product in featured_products:
-        ratings = Rating.query.filter_by(product_id=product.id).all()
-        total_ratings = len(ratings)
-        try:
-            average_rating = sum(r.rating for r in ratings) / total_ratings if total_ratings > 0 else 0
-        except ZeroDivisionError:
-            average_rating = 0
+        # Use stored rating data
+        total_ratings = product.total_reviews or 0
+        average_rating = product.average_rating or 0.0
         
         product_data = {
             'id': product.id,
@@ -111,12 +108,9 @@ def products():
     # Calculate ratings for each product
     product_list = []
     for product in products:
-        ratings = Rating.query.filter_by(product_id=product.id).all()
-        total_ratings = len(ratings)
-        try:
-            average_rating = sum(r.rating for r in ratings) / total_ratings if total_ratings > 0 else 0
-        except ZeroDivisionError:
-            average_rating = 0
+        # Use stored rating data
+        total_ratings = product.total_reviews or 0
+        average_rating = product.average_rating or 0.0
         
         product_data = {
             'id': product.id,
@@ -128,7 +122,7 @@ def products():
             'distributor_info': product.distributor_info,
             'price': float(product.price),
             'stock_quantity': product.quantity_in_stock,
-            'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
+            'image': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
             'rating': average_rating,
             'total_reviews': total_ratings
         }
@@ -165,24 +159,28 @@ def product_details(product_id):
     # Get product from database
     product = Product.query.get_or_404(product_id)
     
-    # Get ratings and comments for the product
-    ratings = Rating.query.filter_by(product_id=product_id).all()
-    comments = Comment.query.filter_by(product_id=product_id, approved=True).all()
-    
-    # Calculate average rating and rating distribution
-    total_ratings = len(ratings)
-    try:
-        average_rating = sum(r.rating for r in ratings) / total_ratings if total_ratings > 0 else 0
-    except ZeroDivisionError:
-        average_rating = 0
-    
+    # Use stored rating data
+    total_ratings = product.total_reviews or 0
+    average_rating = product.average_rating or 0.0
     rating_distribution = {
-        5: len([r for r in ratings if r.rating == 5]),
-        4: len([r for r in ratings if r.rating == 4]),
-        3: len([r for r in ratings if r.rating == 3]),
-        2: len([r for r in ratings if r.rating == 2]),
-        1: len([r for r in ratings if r.rating == 1])
+        5: len([r for r in product.ratings if r.rating == 5]),
+        4: len([r for r in product.ratings if r.rating == 4]),
+        3: len([r for r in product.ratings if r.rating == 3]),
+        2: len([r for r in product.ratings if r.rating == 2]),
+        1: len([r for r in product.ratings if r.rating == 1])
     }
+    # Build comments data with user and rating info
+    comments_data = []
+    raw_comments = Comment.query.filter_by(product_id=product_id, approved=True).all()
+    for c in raw_comments:
+        # find the rating associated with this user and product
+        rating_obj = Rating.query.filter_by(user_id=c.user_id, product_id=product_id).first()
+        comments_data.append({
+            'username': c.user.username,
+            'rating': rating_obj.rating if rating_obj else 0,
+            'date': c.comment_date.strftime('%B %d, %Y'),
+            'text': c.comment
+        })
     
     # Check if product is in user's wishlist
     in_wishlist = False
@@ -211,7 +209,7 @@ def product_details(product_id):
         'rating_distribution': rating_distribution,
         'can_review': session.get('logged_in', False),
         'in_wishlist': in_wishlist,
-        'comments': comments
+        'comments': comments_data
     }
     
     return render_template('product_details.html', product=product_data)
@@ -529,28 +527,37 @@ def submit_review(product_id):
     product = Product.query.get_or_404(product_id)
     
     data = request.get_json()
-    rating = data.get('rating')
-    comment = data.get('comment')
+    rating_value = data.get('rating')
+    comment_text = data.get('comment')
     
-    if not rating or not comment:
+    if not rating_value or not comment_text:
         return jsonify({'success': False, 'message': 'Rating and comment are required'})
     
-    # Add rating
-    rating = Rating(
+    # Create and add rating
+    rating_obj = Rating(
         user_id=session['user_id'],
         product_id=product_id,
-        rating=rating
+        rating=rating_value
     )
-    db.session.add(rating)
+    db.session.add(rating_obj)
     
-    # Add comment
-    comment = Comment(
+    # Create and add comment
+    comment_obj = Comment(
         user_id=session['user_id'],
         product_id=product_id,
-        comment=comment,
-        approved=False  # Requires admin approval
+        comment=comment_text,
+        approved=True  # Auto-approved for immediate display
     )
-    db.session.add(comment)
+    db.session.add(comment_obj)
+    
+    # Update product's stored rating and review count
+    prev_total = product.total_reviews or 0
+    prev_avg = product.average_rating or 0.0
+    new_total = prev_total + 1
+    new_avg = (prev_avg * prev_total + rating_value) / new_total
+    product.total_reviews = new_total
+    product.average_rating = new_avg
+    db.session.add(product)
     
     db.session.commit()
     return jsonify({'success': True})
@@ -983,6 +990,20 @@ def place_order():
 @main.route('/order-success/<int:order_id>')
 @login_required
 def order_success(order_id):
-    # Show a success page with order details
+    # Show a success page with order details and allow ratings for purchased products
     order = Order.query.get_or_404(order_id)
-    return render_template('order_success.html', order=order)
+    # Prepare items for rating: only allow if user bought but hasn't rated yet
+    items = []
+    for order_item in order.order_items:
+        product = Product.query.get(order_item.product_id)
+        # Check if current user already rated this product
+        existing_rating = Rating.query.filter_by(
+            user_id=session['user_id'], product_id=product.id
+        ).first()
+        items.append({
+            'id': product.id,
+            'name': product.name,
+            'image': product.image if product.image else 'https://via.placeholder.com/150',
+            'can_rate': existing_rating is None
+        })
+    return render_template('order_success.html', order=order, items=items)

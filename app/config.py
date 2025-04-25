@@ -6,7 +6,7 @@ class Config:
     # MySQL configuration
     MYSQL_HOST = 'localhost'
     MYSQL_USER = 'root'
-    MYSQL_PASSWORD = 'Gokosqlzero4141'
+    MYSQL_PASSWORD = '123321'
     MYSQL_DB = 'store_db'
     
     # Database configuration
