@@ -281,6 +281,7 @@
       justify-content: center;
       font-size: 1.2rem;
       color: #ff4444;
+      pointer-events: none;
     }
 
     /* Filter and Sort Section */
@@ -435,7 +436,7 @@
             {% endif %}
           </div>
           
-          <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-image">
+          <img src="{{ product.image }}" alt="{{ product.name }}" class="product-image">
           <div class="product-info">
             <h3 class="product-title">{{ product.name }}</h3>
             <div class="product-details">
