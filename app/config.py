@@ -17,6 +17,6 @@ class Config:
     MAIL_SERVER = 'smtp.gmail.com'
     MAIL_PORT = 587
     MAIL_USE_TLS = True
-    MAIL_USERNAME = 'your-email@gmail.com'  # Change this
-    MAIL_PASSWORD = 'your-app-password'  # Change this
+    MAIL_USERNAME = 'chipmasteremail@gmail.com'  # Change this
+    MAIL_PASSWORD = 'vqnoplditfqbujje'  # Change this
     MAIL_DEFAULT_SENDER = 'chipmasteremail@gmail.com'
