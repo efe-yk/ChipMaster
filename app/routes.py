@@ -332,6 +332,53 @@ def checkout():
 
         # Clear the cart and commit
         CartItem.query.filter_by(user_id=session['user_id']).delete()
+        
+        # Send purchase confirmation email
+        msg = Message(
+            f"Order Confirmation - Order #{order.id}",
+            recipients=[order.user.email]
+        )
+        msg.body = f"""
+        Hello {order.user.username},
+        
+        Thank you for your purchase! Your order has been confirmed.
+        
+        Order Details:
+        - Order ID: {order.id}
+        - Order Date: {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+        - Total Amount: ${order.total_price}
+        - Payment Method: {order.payment_method}
+        - Delivery Address: {order.delivery_address}
+        
+        You can track your order status in your account dashboard.
+        
+        Thank you for shopping with us!
+        """
+        
+        html = f"""
+        <html>
+            <body>
+                <h2>Hello {order.user.username},</h2>
+                <p>Thank you for your purchase! Your order has been confirmed.</p>
+                
+                <h3>Order Details:</h3>
+                <ul>
+                    <li><strong>Order ID:</strong> {order.id}</li>
+                    <li><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
+                    <li><strong>Total Amount:</strong> ${order.total_price}</li>
+                    <li><strong>Payment Method:</strong> {order.payment_method}</li>
+                    <li><strong>Delivery Address:</strong> {order.delivery_address}</li>
+                </ul>
+                
+                <p>You can track your order status in your account dashboard.</p>
+                <p>Thank you for shopping with us!</p>
+            </body>
+        </html>
+        """
+        
+        msg.html = html
+        mail.send(msg)
+        
         db.session.commit()
         # Redirect to order success page with details
         return redirect(url_for('main.order_success', order_id=order.id))
@@ -972,6 +1019,52 @@ def place_order():
         # Clear cart
         CartItem.query.filter_by(user_id=session['user_id']).delete()
         
+        # Send purchase confirmation email
+        msg = Message(
+            f"Order Confirmation - Order #{order.id}",
+            recipients=[order.user.email]
+        )
+        msg.body = f"""
+        Hello {order.user.username},
+        
+        Thank you for your purchase! Your order has been confirmed.
+        
+        Order Details:
+        - Order ID: {order.id}
+        - Order Date: {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+        - Total Amount: ${order.total_price}
+        - Payment Method: {order.payment_method}
+        - Delivery Address: {order.delivery_address}
+        
+        You can track your order status in your account dashboard.
+        
+        Thank you for shopping with us!
+        """
+        
+        html = f"""
+        <html>
+            <body>
+                <h2>Hello {order.user.username},</h2>
+                <p>Thank you for your purchase! Your order has been confirmed.</p>
+                
+                <h3>Order Details:</h3>
+                <ul>
+                    <li><strong>Order ID:</strong> {order.id}</li>
+                    <li><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
+                    <li><strong>Total Amount:</strong> ${order.total_price}</li>
+                    <li><strong>Payment Method:</strong> {order.payment_method}</li>
+                    <li><strong>Delivery Address:</strong> {order.delivery_address}</li>
+                </ul>
+                
+                <p>You can track your order status in your account dashboard.</p>
+                <p>Thank you for shopping with us!</p>
+            </body>
+        </html>
+        """
+        
+        msg.html = html
+        mail.send(msg)
+        
         db.session.commit()
         
         return jsonify({
@@ -1007,3 +1100,92 @@ def order_success(order_id):
             'can_rate': existing_rating is None
         })
     return render_template('order_success.html', order=order, items=items)
+
+@main.route('/api/orders/<int:order_id>/cancel', methods=['POST'])
+@login_required
+def cancel_order(order_id):
+    order = Order.query.get_or_404(order_id)
+    
+    # Check if user owns the order
+    if order.user_id != session['user_id']:
+        return jsonify({
+            'success': False,
+            'message': 'Unauthorized'
+        }), 403
+    
+    # Check if order can be cancelled
+    if order.status != 'processing':
+        return jsonify({
+            'success': False,
+            'message': 'Order can only be cancelled while in processing status'
+        }), 400
+    
+    try:
+        # Update order status
+        order.status = 'cancelled'
+        
+        # Restore product stock
+        for item in order.order_items:
+            product = Product.query.get(item.product_id)
+            product.quantity_in_stock += item.quantity
+        
+        # Send cancellation email
+        msg = Message(
+            f"Order Cancelled - Order #{order.id}",
+            recipients=[order.user.email]
+        )
+        msg.body = f"""
+        Hello {order.user.username},
+        
+        Your order #{order.id} has been cancelled.
+        
+        Order Details:
+        - Order ID: {order.id}
+        - Order Date: {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+        - Total Amount: ${order.total_price}
+        - Payment Method: {order.payment_method}
+        
+        The refund will be processed according to your original payment method.
+        Please allow 3-5 business days for the amount to reflect in your account.
+        
+        If you have any questions, please contact our customer support.
+        """
+        
+        html = f"""
+        <html>
+            <body>
+                <h2>Hello {order.user.username},</h2>
+                <p>Your order #{order.id} has been cancelled.</p>
+                
+                <h3>Order Details:</h3>
+                <ul>
+                    <li><strong>Order ID:</strong> {order.id}</li>
+                    <li><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
+                    <li><strong>Total Amount:</strong> ${order.total_price}</li>
+                    <li><strong>Payment Method:</strong> {order.payment_method}</li>
+                </ul>
+                
+                <p>The refund will be processed according to your original payment method.</p>
+                <p>Please allow 3-5 business days for the amount to reflect in your account.</p>
+                
+                <p>If you have any questions, please contact our customer support.</p>
+            </body>
+        </html>
+        """
+        
+        msg.html = html
+        mail.send(msg)
+        
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Order cancelled successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            'success': False,
+            'message': 'An error occurred while cancelling the order'
+        }), 500
