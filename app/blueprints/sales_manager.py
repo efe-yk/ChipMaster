@@ -1,0 +1,367 @@
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
+from app.models import db, Product, Order, OrderItem, ReturnRequest
+from app.decorators import role_required
+from flask_mail import Message
+from app import mail
+from datetime import datetime
+from app.utils import send_email
+import os
+from flask import current_app
+
+sales_manager = Blueprint('sales_manager', __name__)
+
+@sales_manager.route('/sales-manager')
+@role_required(['sales_manager'])
+def dashboard():
+    # Get statistics for the dashboard
+    total_orders = Order.query.count()
+    total_revenue = sum(float(order.total_price) for order in Order.query.filter_by(payment_status='completed').all())
+    pending_returns = ReturnRequest.query.filter_by(status='pending').count()
+    total_products = Product.query.count()
+    
+    return render_template('sales_manager/dashboard.html',
+                         total_orders=total_orders,
+                         total_revenue=total_revenue,
+                         pending_returns=pending_returns,
+                         total_products=total_products)
+
+@sales_manager.route('/sales-manager/products')
+@role_required(['sales_manager'])
+def manage_products():
+    products = Product.query.all()
+    return render_template('sales_manager/products.html',
+                         products=products)
+
+@sales_manager.route('/sales-manager/orders')
+@role_required(['sales_manager'])
+def manage_orders():
+    orders = Order.query.all()
+    return render_template('sales_manager/orders.html',
+                         orders=orders)
+
+@sales_manager.route('/sales-manager/returns')
+@role_required(['sales_manager'])
+def manage_returns():
+    returns = ReturnRequest.query.all()
+    return render_template('sales_manager/returns.html',
+                         returns=returns)
+
+# API Endpoints
+@sales_manager.route('/api/products/<int:product_id>/price', methods=['PUT'])
+@role_required(['sales_manager'])
+def api_set_product_price(product_id):
+    product = Product.query.get_or_404(product_id)
+    data = request.get_json()
+    
+    if 'price' not in data:
+        return jsonify({'success': False, 'error': 'Price is required'}), 400
+    
+    try:
+        product.price = data['price']
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': 'Product price updated successfully'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/discounts', methods=['POST'])
+@role_required(['sales_manager'])
+def api_create_discount():
+    data = request.get_json()
+    
+    required_fields = ['product_ids', 'discount_rate', 'start_date', 'end_date']
+    for field in required_fields:
+        if field not in data:
+            return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
+    
+    try:
+        # Update prices for all products
+        products = Product.query.filter(Product.id.in_(data['product_ids'])).all()
+        for product in products:
+            original_price = float(product.price)
+            discounted_price = original_price * (1 - data['discount_rate'] / 100)
+            product.price = discounted_price
+        
+        # Notify users who have these products in their wishlist
+        for product in products:
+            wishlist_users = User.query.join(Wishlist).filter(
+                Wishlist.product_id == product.id
+            ).all()
+            
+            for user in wishlist_users:
+                msg = Message(
+                    "Product in your wishlist is now on sale!",
+                    recipients=[user.email]
+                )
+                msg.body = f"""
+                Hello {user.username},
+                
+                A product in your wishlist is now on sale!
+                Product: {product.name}
+                Original Price: ${original_price}
+                New Price: ${discounted_price}
+                Discount: {data['discount_rate']}%
+                
+                Visit our store to check it out!
+                """
+                mail.send(msg)
+        
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': 'Discount applied successfully'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/reports/revenue', methods=['GET'])
+@role_required(['sales_manager'])
+def api_get_revenue_report():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    
+    if not start_date or not end_date:
+        return jsonify({'success': False, 'error': 'Start date and end date are required'}), 400
+    
+    try:
+        orders = Order.query.filter(
+            Order.created_at.between(start_date, end_date),
+            Order.payment_status == 'completed'
+        ).all()
+        
+        total_revenue = sum(float(order.total_price) for order in orders)
+        total_cost = total_revenue * 0.5  # Assuming 50% cost as per requirements
+        profit = total_revenue - total_cost
+        
+        return jsonify({
+            'success': True,
+            'report': {
+                'start_date': start_date,
+                'end_date': end_date,
+                'total_orders': len(orders),
+                'total_revenue': total_revenue,
+                'total_cost': total_cost,
+                'profit': profit
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/refunds/<int:order_id>', methods=['POST'])
+@role_required(['sales_manager'])
+def api_process_refund(order_id):
+    order = Order.query.get_or_404(order_id)
+    data = request.get_json()
+    
+    if 'approved' not in data:
+        return jsonify({'success': False, 'error': 'Approval status is required'}), 400
+    
+    if order.status != 'delivered':
+        return jsonify({'success': False, 'error': 'Only delivered orders can be refunded'}), 400
+    
+    try:
+        if data['approved']:
+            # Update order status
+            order.status = 'refunded'
+            
+            # Return products to stock
+            for item in order.order_items:
+                product = Product.query.get(item.product_id)
+                product.quantity_in_stock += item.quantity
+            
+            # Send email notification
+            subject = f"Refund Approved - Order #{order.id}"
+            body = f"""
+            Hello {order.user.username},
+
+            Your refund request for order #{order.id} has been approved.
+            
+            Order Details:
+            - Order ID: {order.id}
+            - Refund Amount: ${order.total_price}
+            - Refund Method: {order.payment_method}
+            
+            The refunded amount will be processed to your original payment method within 3-5 business days.
+            
+            Thank you for shopping with us!
+            """
+            
+            html = f"""
+            <html>
+                <body>
+                    <h2>Hello {order.user.username},</h2>
+                    <p>Your refund request for order #{order.id} has been approved.</p>
+                    
+                    <h3>Order Details:</h3>
+                    <ul>
+                        <li><strong>Order ID:</strong> {order.id}</li>
+                        <li><strong>Refund Amount:</strong> ${order.total_price}</li>
+                        <li><strong>Refund Method:</strong> {order.payment_method}</li>
+                    </ul>
+                    
+                    <p>The refunded amount will be processed to your original payment method within 3-5 business days.</p>
+                    <p>Thank you for shopping with us!</p>
+                </body>
+            </html>
+            """
+            
+            send_email(subject, [order.user.email], body, html)
+        
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'message': 'Refund processed successfully'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/invoices', methods=['GET'])
+@role_required(['sales_manager'])
+def api_get_invoices():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    
+    if not start_date or not end_date:
+        return jsonify({'success': False, 'error': 'Start date and end date are required'}), 400
+    
+    try:
+        orders = Order.query.filter(
+            Order.created_at.between(start_date, end_date)
+        ).all()
+        
+        invoices = []
+        for order in orders:
+            invoices.append({
+                'order_id': order.id,
+                'customer_id': order.user_id,
+                'customer_name': order.user.username,
+                'customer_email': order.user.email,
+                'order_date': order.created_at.isoformat(),
+                'total_price': float(order.total_price),
+                'payment_status': order.payment_status,
+                'delivery_status': order.status,
+                'items': [{
+                    'product_id': item.product_id,
+                    'product_name': item.product.name,
+                    'quantity': item.quantity,
+                    'unit_price': float(item.unit_price),
+                    'total_price': float(item.total_price)
+                } for item in order.order_items]
+            })
+        
+        return jsonify({
+            'success': True,
+            'invoices': invoices
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/invoices/<int:order_id>/pdf', methods=['GET'])
+@role_required(['sales_manager'])
+def api_generate_invoice_pdf(order_id):
+    order = Order.query.get_or_404(order_id)
+    
+    try:
+        # Generate PDF invoice
+        pdf = generate_invoice_pdf(order)
+        
+        # Save PDF
+        filename = f'invoice_{order.id}_{datetime.utcnow().strftime("%Y%m%d")}.pdf'
+        filepath = os.path.join(current_app.config['INVOICE_FOLDER'], filename)
+        pdf.output(filepath)
+        
+        # Send email with PDF attachment
+        msg = Message(
+            f"Invoice for Order #{order.id}",
+            recipients=[order.user.email]
+        )
+        msg.body = f"""
+        Hello {order.user.username},
+        
+        Please find attached the invoice for your order #{order.id}.
+        
+        Order Details:
+        - Order ID: {order.id}
+        - Order Date: {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+        - Total Amount: ${order.total_price}
+        
+        Thank you for shopping with us!
+        """
+        
+        with open(filepath, 'rb') as fp:
+            msg.attach(filename, 'application/pdf', fp.read())
+        
+        mail.send(msg)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Invoice PDF generated and sent successfully',
+            'filepath': filepath
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/reports/profit-loss', methods=['GET'])
+@role_required(['sales_manager'])
+def api_get_profit_loss_report():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    
+    if not start_date or not end_date:
+        return jsonify({'success': False, 'error': 'Start date and end date are required'}), 400
+    
+    try:
+        orders = Order.query.filter(
+            Order.created_at.between(start_date, end_date),
+            Order.payment_status == 'completed'
+        ).all()
+        
+        # Calculate revenue and costs
+        total_revenue = sum(float(order.total_price) for order in orders)
+        total_cost = total_revenue * 0.5  # Assuming 50% cost
+        profit = total_revenue - total_cost
+        
+        # Group by date for chart data
+        daily_data = {}
+        for order in orders:
+            date = order.created_at.strftime('%Y-%m-%d')
+            if date not in daily_data:
+                daily_data[date] = {
+                    'revenue': 0,
+                    'cost': 0,
+                    'profit': 0,
+                    'orders': 0
+                }
+            daily_data[date]['revenue'] += float(order.total_price)
+            daily_data[date]['cost'] += float(order.total_price) * 0.5
+            daily_data[date]['profit'] += float(order.total_price) * 0.5
+            daily_data[date]['orders'] += 1
+        
+        # Convert to list for chart
+        chart_data = [{
+            'date': date,
+            'revenue': data['revenue'],
+            'cost': data['cost'],
+            'profit': data['profit'],
+            'orders': data['orders']
+        } for date, data in sorted(daily_data.items())]
+        
+        return jsonify({
+            'success': True,
+            'report': {
+                'start_date': start_date,
+                'end_date': end_date,
+                'total_orders': len(orders),
+                'total_revenue': total_revenue,
+                'total_cost': total_cost,
+                'profit': profit,
+                'chart_data': chart_data
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500 
