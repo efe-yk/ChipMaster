@@ -727,6 +727,23 @@ def login():
             flash("Incorrect email or password", "error")
             return redirect(url_for('main.login'))
 
+        # Merge session cart with user's cart
+        if 'cart_items' in session and session['cart_items']:
+            for product_id, quantity in session['cart_items'].items():
+                product = Product.query.get(int(product_id))
+                if not product:
+                    continue
+                cart_item = CartItem.query.filter_by(user_id=user.id, product_id=product.id).first()
+                if cart_item:
+                    # Eğer zaten varsa, miktarı arttır
+                    cart_item.quantity += quantity
+                else:
+                    # Yoksa yeni CartItem oluştur
+                    cart_item = CartItem(user_id=user.id, product_id=product.id, quantity=quantity)
+                    db.session.add(cart_item)
+            db.session.commit()
+            session.pop('cart_items')
+
         # Store user info in session
         session['user_id'] = user.id
         session['email'] = user.email
