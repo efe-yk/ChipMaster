@@ -376,23 +376,102 @@ def checkout():
         """
         
         html = f"""
+        <!DOCTYPE html>
         <html>
-            <body>
-                <h2>Hello {order.user.username},</h2>
-                <p>Thank you for your purchase! Your order has been confirmed.</p>
-                
-                <h3>Order Details:</h3>
-                <ul>
-                    <li><strong>Order ID:</strong> {order.id}</li>
-                    <li><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
-                    <li><strong>Total Amount:</strong> ${order.total_price}</li>
-                    <li><strong>Payment Method:</strong> {order.payment_method}</li>
-                    <li><strong>Delivery Address:</strong> {order.delivery_address}</li>
-                </ul>
-                
-                <p>You can track your order status in your account dashboard.</p>
-                <p>Thank you for shopping with us!</p>
-            </body>
+        <head>
+          <meta charset='UTF-8'>
+          <title>Order Confirmation - ChipMaster</title>
+          <style>
+            body {{
+              font-family: 'Poppins', Arial, sans-serif;
+              background-color: #000;
+              margin: 0;
+              padding: 0;
+              text-align: center;
+              color: #ddd;
+            }}
+            .container {{
+              max-width: 600px;
+              margin: 50px auto;
+              background: #111;
+              padding: 25px;
+              border-radius: 12px;
+              box-shadow: 0px 4px 10px rgba(255, 255, 255, 0.1);
+              text-align: center;
+            }}
+            .logo {{
+              font-size: 2.2rem;
+              font-weight: 700;
+              color: #ff5e62;
+              margin-bottom: 15px;
+            }}
+            h1 {{
+              font-size: 1.6rem;
+              color: #fff;
+              margin-bottom: 10px;
+            }}
+            p {{
+              font-size: 1rem;
+              color: #bbb;
+              margin-bottom: 20px;
+              line-height: 1.5;
+            }}
+            .order-details {{
+              text-align: left;
+              margin: 0 auto 20px auto;
+              display: inline-block;
+              color: #fff;
+              background: #181818;
+              border-radius: 8px;
+              padding: 18px 28px;
+            }}
+            .order-details ul {{
+              padding-left: 18px;
+              margin: 0;
+            }}
+            .btn {{
+              display: inline-block;
+              padding: 12px 20px;
+              margin: 20px 0;
+              background: #ff5e62;
+              color: white !important;
+              text-decoration: none;
+              font-size: 1rem;
+              font-weight: bold;
+              border-radius: 5px;
+              transition: background 0.3s ease-in-out;
+            }}
+            .btn:hover {{
+              background: #e94057;
+              color: white !important;
+            }}
+            .footer {{
+              margin-top: 20px;
+              font-size: 0.85rem;
+              color: #777;
+            }}
+          </style>
+        </head>
+        <body>
+          <div class='container'>
+            <div class='logo'>ChipMaster</div>
+            <h1>Order Confirmation</h1>
+            <p>Thank you for your purchase! Your order has been confirmed.</p>
+            <div class='order-details'>
+              <ul>
+                <li><b>Order ID:</b> {order.id}</li>
+                <li><b>Order Date:</b> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
+                <li><b>Total Amount:</b> ${order.total_price}</li>
+                <li><b>Payment Method:</b> {order.payment_method}</li>
+                <li><b>Delivery Address:</b> {order.delivery_address}</li>
+              </ul>
+            </div>
+            <p>You can track your order status in your account dashboard.<br>Thank you for shopping with us!</p>
+            <div class='footer'>
+              <p>&copy; 2025 ChipMaster. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
         </html>
         """
         
@@ -1072,23 +1151,102 @@ def place_order():
         """
         
         html = f"""
+        <!DOCTYPE html>
         <html>
-            <body>
-                <h2>Hello {order.user.username},</h2>
-                <p>Thank you for your purchase! Your order has been confirmed.</p>
-                
-                <h3>Order Details:</h3>
-                <ul>
-                    <li><strong>Order ID:</strong> {order.id}</li>
-                    <li><strong>Order Date:</strong> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
-                    <li><strong>Total Amount:</strong> ${order.total_price}</li>
-                    <li><strong>Payment Method:</strong> {order.payment_method}</li>
-                    <li><strong>Delivery Address:</strong> {order.delivery_address}</li>
-                </ul>
-                
-                <p>You can track your order status in your account dashboard.</p>
-                <p>Thank you for shopping with us!</p>
-            </body>
+        <head>
+          <meta charset='UTF-8'>
+          <title>Order Confirmation - ChipMaster</title>
+          <style>
+            body {{
+              font-family: 'Poppins', Arial, sans-serif;
+              background-color: #000;
+              margin: 0;
+              padding: 0;
+              text-align: center;
+              color: #ddd;
+            }}
+            .container {{
+              max-width: 600px;
+              margin: 50px auto;
+              background: #111;
+              padding: 25px;
+              border-radius: 12px;
+              box-shadow: 0px 4px 10px rgba(255, 255, 255, 0.1);
+              text-align: center;
+            }}
+            .logo {{
+              font-size: 2.2rem;
+              font-weight: 700;
+              color: #ff5e62;
+              margin-bottom: 15px;
+            }}
+            h1 {{
+              font-size: 1.6rem;
+              color: #fff;
+              margin-bottom: 10px;
+            }}
+            p {{
+              font-size: 1rem;
+              color: #bbb;
+              margin-bottom: 20px;
+              line-height: 1.5;
+            }}
+            .order-details {{
+              text-align: left;
+              margin: 0 auto 20px auto;
+              display: inline-block;
+              color: #fff;
+              background: #181818;
+              border-radius: 8px;
+              padding: 18px 28px;
+            }}
+            .order-details ul {{
+              padding-left: 18px;
+              margin: 0;
+            }}
+            .btn {{
+              display: inline-block;
+              padding: 12px 20px;
+              margin: 20px 0;
+              background: #ff5e62;
+              color: white !important;
+              text-decoration: none;
+              font-size: 1rem;
+              font-weight: bold;
+              border-radius: 5px;
+              transition: background 0.3s ease-in-out;
+            }}
+            .btn:hover {{
+              background: #e94057;
+              color: white !important;
+            }}
+            .footer {{
+              margin-top: 20px;
+              font-size: 0.85rem;
+              color: #777;
+            }}
+          </style>
+        </head>
+        <body>
+          <div class='container'>
+            <div class='logo'>ChipMaster</div>
+            <h1>Order Confirmation</h1>
+            <p>Thank you for your purchase! Your order has been confirmed.</p>
+            <div class='order-details'>
+              <ul>
+                <li><b>Order ID:</b> {order.id}</li>
+                <li><b>Order Date:</b> {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}</li>
+                <li><b>Total Amount:</b> ${order.total_price}</li>
+                <li><b>Payment Method:</b> {order.payment_method}</li>
+                <li><b>Delivery Address:</b> {order.delivery_address}</li>
+              </ul>
+            </div>
+            <p>You can track your order status in your account dashboard.<br>Thank you for shopping with us!</p>
+            <div class='footer'>
+              <p>&copy; 2025 ChipMaster. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
         </html>
         """
         
