@@ -86,6 +86,11 @@ def products():
     price_range = request.args.get('price_range', 'All')
     sort_by = request.args.get('sort_by', 'name_asc')
     
+    # Get user's wishlist items if logged in
+    user_wishlist_ids = []
+    if session.get('logged_in'):
+        user_wishlist_ids = [w.product_id for w in Wishlist.query.filter_by(user_id=session['user_id']).all()]
+    
     # Get all products from database
     query = Product.query
     
@@ -138,7 +143,8 @@ def products():
             'stock_quantity': product.quantity_in_stock,
             'image': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
             'rating': average_rating,
-            'total_reviews': total_ratings
+            'total_reviews': total_ratings,
+            'in_wishlist': product.id in user_wishlist_ids
         }
         product_list.append(product_data)
     
@@ -873,6 +879,11 @@ def api_add_address():
     
     if not all(field in data for field in required_fields):
         return jsonify({'success': False, 'message': 'All fields are required.'}), 400
+
+    postal_code_str = data.get('postal_code', '').strip()
+    if not postal_code_str.isdigit():
+        flash('Postal code must be an integer value.', 'error')
+        return redirect(url_for('main.profile'))
 
     try:
         address = Address(

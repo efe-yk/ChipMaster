@@ -100,8 +100,12 @@
                                 <a href="{{ url_for('main.product_details', product_id=product.id) }}" class="btn btn-info btn-sm">
                                     View Details
                                 </a>
-                                <button class="btn btn-outline-secondary btn-sm add-to-wishlist" data-product-id="{{ product.id }}">
-                                    <i class="fas fa-heart"></i>
+                                <button class="btn btn-outline-secondary btn-sm add-to-wishlist {% if product.in_wishlist %}active{% endif %}" data-product-id="{{ product.id }}">
+                                    {% if product.in_wishlist %}
+                                        <i class="fas fa-heart"></i>
+                                    {% else %}
+                                        <i class="far fa-heart"></i>
+                                    {% endif %}
                                 </button>
                             </div>
                         </div>
