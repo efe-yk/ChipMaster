@@ -9,6 +9,7 @@ from functools import wraps
 from decimal import Decimal
 from io import BytesIO
 from weasyprint import HTML
+from sqlalchemy import func
 
 main = Blueprint('main', __name__)
 
@@ -116,6 +117,9 @@ def products():
         query = query.order_by(Product.price.desc())
     elif sort_by == 'name_desc':
         query = query.order_by(Product.name.desc())
+    elif sort_by == 'popularity':
+        # Önce sales_count'a, eşitse average_rating'e göre sırala
+        query = query.order_by(Product.sales_count.desc(), Product.average_rating.desc())
     else:  # name_asc
         query = query.order_by(Product.name.asc())
     
@@ -162,7 +166,8 @@ def products():
         {'value': 'name_asc', 'label': 'Name (A-Z)'},
         {'value': 'name_desc', 'label': 'Name (Z-A)'},
         {'value': 'price_asc', 'label': 'Price (Low to High)'},
-        {'value': 'price_desc', 'label': 'Price (High to Low)'}
+        {'value': 'price_desc', 'label': 'Price (High to Low)'},
+        {'value': 'popularity', 'label': 'Popularity (Most Sold)'}
     ]
     
     return render_template('products.html', 
@@ -341,6 +346,8 @@ def checkout():
                 flash(f'Not enough stock for {cart_item.product.name}', 'error')
                 return redirect(url_for('main.checkout'))
             cart_item.product.quantity_in_stock -= cart_item.quantity
+            # Satış sayısını artır
+            cart_item.product.sales_count = (cart_item.product.sales_count or 0) + cart_item.quantity
             order_item = OrderItem(
                 order=order,
                 product_id=cart_item.product_id,
@@ -1131,6 +1138,8 @@ def place_order():
             
             # Update product stock
             cart_item.product.quantity_in_stock -= cart_item.quantity
+            # Satış sayısını artır
+            cart_item.product.sales_count = (cart_item.product.sales_count or 0) + cart_item.quantity
             
             # Create order item
             order_item = OrderItem(

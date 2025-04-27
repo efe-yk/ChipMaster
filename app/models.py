@@ -69,6 +69,7 @@ class Product(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     average_rating = db.Column(db.Float, default=0.0)
     total_reviews = db.Column(db.Integer, default=0)
+    sales_count = db.Column(db.Integer, default=0)
     
     # Relationships
     cart_items = db.relationship('CartItem', backref='product', lazy=True)
