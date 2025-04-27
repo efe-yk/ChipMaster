@@ -2,122 +2,197 @@
 
 {% block content %}
 <style>
-  body, .container, .card, .card-header, .card-body, .table, .alert {
-    background-color: #1a1a1a !important;
-    color: #eee !important;
+  header {
+    background: #000 !important;
   }
-  .card {
-    background: #222 !important;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    border: none;
-  }
-  .card-header {
-    background: #222 !important;
-    border-bottom: 1px solid #333;
-    border-radius: 10px 10px 0 0;
-  }
-  .card-body {
-    background: #222 !important;
-    border-radius: 0 0 10px 10px;
-  }
-  .table {
-    background: #222 !important;
-    color: #eee !important;
-  }
-  .table th, .table td {
-    border-color: #333 !important;
-    color: #eee !important;
-  }
-  .table thead th {
-    background: #333 !important;
-    color: #ff5e62 !important;
-    border-bottom: 2px solid #444 !important;
-  }
-  .badge.bg-success {
-    background-color: #28a745 !important;
-    color: #fff;
-  }
-  .badge.bg-warning {
-    background-color: #ffc107 !important;
-    color: #222;
-  }
-  .alert-info {
-    background: #222 !important;
-    color: #eee !important;
-    border: 1px solid #444;
-  }
-  h2.mb-4 {
+  .orders-title {
     color: #ff5e62;
     font-weight: 700;
+    font-size: 2rem;
+    letter-spacing: 1px;
+    margin-bottom: 2rem;
+    text-align: left;
+    border-left: 5px solid #ff5e62;
+    padding-left: 18px;
+  }
+  .order-card {
+    background: #181a1b;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+    border: 1px solid #232323;
+    margin-bottom: 2.2rem;
+    transition: box-shadow 0.2s, border 0.2s;
+    padding: 0;
+  }
+  .order-card:hover {
+    box-shadow: 0 8px 32px rgba(255,94,98,0.10);
+    border: 1.5px solid #ff5e62;
+  }
+  .order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #181a1b;
+    border-radius: 14px 14px 0 0;
+    padding: 1.1rem 2rem 0.7rem 2rem;
+    border-bottom: 1px solid #232323;
+  }
+  .order-header h5 {
+    color: #ff5e62;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+  .order-header small {
+    color: #aaa;
+    font-size: 0.95rem;
+  }
+  .order-status {
+    font-size: 0.98rem;
+    font-weight: 600;
+    padding: 0.3rem 1.1rem;
+    border-radius: 20px;
+    background: #232323;
+    color: #ffb347;
+    border: 1px solid #333;
+    margin-left: 1rem;
+  }
+  .order-status.completed {
+    background: #223c2c;
+    color: #4be37a;
+    border: 1px solid #2e7d4f;
+  }
+  .order-body {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 1.5rem 2rem 1.5rem 2rem;
+    gap: 2rem;
+    background: #181a1b;
+    border-radius: 0 0 14px 14px;
+  }
+  .order-items {
+    flex: 2 1 350px;
+    min-width: 300px;
+  }
+  .order-details {
+    flex: 1 1 220px;
+    min-width: 200px;
+    padding-left: 1.5rem;
+    border-left: 1px solid #232323;
+  }
+  .order-details h6 {
+    color: #ff5e62;
+    font-size: 1.05rem;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
+  }
+  .order-details p {
+    color: #eee;
+    font-size: 0.98rem;
+    margin-bottom: 1.2rem;
+  }
+  .order-details .order-status {
+    margin-left: 0;
+    margin-top: 0.5rem;
+  }
+  .table {
+    background: #181a1b !important;
+    color: #eee !important;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .table th, .table td {
+    border-color: #232323 !important;
+    color: #eee !important;
+    font-size: 0.98rem;
+    vertical-align: middle;
+  }
+  .table thead th {
+    background: #232323 !important;
+    color: #ff5e62 !important;
+    border-bottom: 2px solid #333 !important;
+    font-size: 1.01rem;
+    font-weight: 600;
   }
   .order-total-row td {
-    color: #ff5e62;
+    color: #ff5e62 !important;
     font-weight: bold;
-    font-size: 1.1rem;
+    font-size: 1.08rem;
+    background: #181a1b !important;
+  }
+  @media (max-width: 900px) {
+    .order-body {
+      flex-direction: column;
+      gap: 1.2rem;
+      padding: 1.2rem 1rem;
+    }
+    .order-details {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid #232323;
+      margin-top: 1.2rem;
+    }
   }
 </style>
 <div class="container my-5">
-    <h2 class="mb-4">My Orders</h2>
-    
+    <h2 class="orders-title">My Orders</h2>
     {% if orders %}
         {% for order in orders %}
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="order-card">
+            <div class="order-header">
                 <div>
-                    <h5 class="mb-0" style="color:#ff5e62;">Order #{{ order.id }}</h5>
-                    <small class="text-muted">Placed on {{ order.created_at.strftime('%B %d, %Y') }}</small>
+                    <h5>Order #{{ order.id }}</h5>
+                    <small>Placed on {{ order.created_at.strftime('%B %d, %Y') }}</small>
                 </div>
-                <div class="text-end">
-                    <span class="badge bg-{{ 'success' if order.status == 'completed' else 'warning' }}">
-                        {{ order.status.title() }}
-                    </span>
-                </div>
+                <span class="order-status {% if order.status == 'completed' %}completed{% endif %}">
+                    {{ order.status.title() }}
+                </span>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-8">
-                        <h6 style="color:#ff5e62;">Items:</h6>
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead>
-                                    <tr>
-                                        <th>Product</th>
-                                        <th>Quantity</th>
-                                        <th>Unit Price</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for item in order.items %}
-                                    <tr>
-                                        <td>{{ item.product.name }}</td>
-                                        <td>{{ item.quantity }}</td>
-                                        <td>${{ "%.2f"|format(item.unit_price) }}</td>
-                                        <td>${{ "%.2f"|format(item.total_price) }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                                <tfoot>
-                                    <tr class="order-total-row">
-                                        <td colspan="3" class="text-end">Order Total:</td>
-                                        <td>${{ "%.2f"|format(order.total_price) }}</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+            <div class="order-body">
+                <div class="order-items">
+                    <h6 style="color:#ff5e62; font-weight:600;">Items:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px;">Image</th>
+                                    <th>Product</th>
+                                    <th>Description</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.order_items %}
+                                <tr>
+                                    <td>
+                                      <img src="{{ item.product.image if item.product.image else '/static/no-image.png' }}" alt="{{ item.product.name }}" style="width:48px; height:48px; object-fit:cover; border-radius:7px; border:1px solid #232323; background:#232323;">
+                                    </td>
+                                    <td style="font-weight:600; color:#ff5e62;">{{ item.product.name }}</td>
+                                    <td style="color:#bbb; font-size:0.97rem;">{{ item.product.description }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                                    <td>${{ "%.2f"|format(item.total_price) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="order-total-row">
+                                    <td colspan="5" class="text-end">Order Total:</td>
+                                    <td>${{ "%.2f"|format(order.total_price) }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
-                    <div class="col-md-4">
-                        <h6 style="color:#ff5e62;">Delivery Address:</h6>
-                        <p class="mb-4">{{ order.delivery_address }}</p>
-                        
-                        <h6 style="color:#ff5e62;">Payment Status:</h6>
-                        <p class="mb-0">
-                            <span class="badge bg-{{ 'success' if order.payment_status == 'completed' else 'warning' }}">
-                                {{ order.payment_status.title() }}
-                            </span>
-                        </p>
-                    </div>
+                </div>
+                <div class="order-details">
+                    <h6>Delivery Address:</h6>
+                    <p>{{ order.delivery_address }}</p>
+                    <h6>Payment Status:</h6>
+                    <span class="order-status {% if order.payment_status == 'completed' %}completed{% endif %}">
+                        {{ order.payment_status.title() }}
+                    </span>
                 </div>
             </div>
         </div>
