@@ -704,7 +704,7 @@ def submit_review(product_id):
         user_id=session['user_id'],
         product_id=product_id,
         comment=comment_text,
-        approved=True  # Auto-approved for immediate display
+        approved=False  # Awaiting approval; not shown immediately
     )
     db.session.add(comment_obj)
     
@@ -1304,20 +1304,21 @@ def place_order():
 def order_success(order_id):
     # Show a success page with order details and allow ratings for purchased products
     order = Order.query.get_or_404(order_id)
-    # Prepare items for rating: only allow if user bought but hasn't rated yet
+    # Prepare items for rating only when order is delivered
     items = []
-    for order_item in order.order_items:
-        product = Product.query.get(order_item.product_id)
-        # Check if current user already rated this product
-        existing_rating = Rating.query.filter_by(
-            user_id=session['user_id'], product_id=product.id
-        ).first()
-        items.append({
-            'id': product.id,
-            'name': product.name,
-            'image': product.image if product.image else 'https://via.placeholder.com/150',
-            'can_rate': existing_rating is None
-        })
+    if order.status == 'delivered':
+        for order_item in order.order_items:
+            product = Product.query.get(order_item.product_id)
+            # Check if current user already rated this product
+            existing_rating = Rating.query.filter_by(
+                user_id=session['user_id'], product_id=product.id
+            ).first()
+            items.append({
+                'id': product.id,
+                'name': product.name,
+                'image': product.image if product.image else 'https://via.placeholder.com/150',
+                'can_rate': existing_rating is None
+            })
     return render_template('order_success.html', order=order, items=items)
 
 @main.route('/api/orders/<int:order_id>/cancel', methods=['POST'])

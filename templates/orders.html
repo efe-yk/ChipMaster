@@ -195,6 +195,11 @@
                     </span>
                 </div>
             </div>
+            {% if order.status == 'delivered' %}
+            <div class="text-center" style="padding: 1rem 2rem;">
+                <a href="{{ url_for('main.order_success', order_id=order.id) }}" class="btn btn-sm btn-primary" style="background-color:#ff5e62; border:none;">Rate Your Products</a>
+            </div>
+            {% endif %}
         </div>
         {% endfor %}
     {% else %}
