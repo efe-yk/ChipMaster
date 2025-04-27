@@ -225,9 +225,31 @@ document.querySelectorAll('.add-to-cart').forEach(button => {
 document.querySelectorAll('.add-to-wishlist').forEach(button => {
     button.addEventListener('click', function() {
         const productId = this.dataset.productId;
-        this.classList.toggle('active');
-        // Add to wishlist logic here
-        alert('Product added to wishlist!');
+        const buttonEl = this;
+        const iconEl = this.querySelector('i');
+        fetch(`/api/wishlist/${productId}`, { method: 'POST', credentials: 'same-origin' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                if (data.in_wishlist) {
+                    buttonEl.classList.add('active');
+                    iconEl.classList.remove('far');
+                    iconEl.classList.add('fas');
+                    alert('Product added to wishlist!');
+                } else {
+                    buttonEl.classList.remove('active');
+                    iconEl.classList.remove('fas');
+                    iconEl.classList.add('far');
+                    alert('Product removed from wishlist!');
+                }
+            } else {
+                alert(data.message || 'Failed to update wishlist');
+            }
+        })
+        .catch(err => {
+            console.error('Wishlist error:', err);
+            alert('An error occurred while updating wishlist');
+        });
     });
 });
 </script>

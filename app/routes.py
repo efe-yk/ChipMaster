@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from app.logger import log_user_action
 from functools import wraps
 from decimal import Decimal
+from io import BytesIO
+from weasyprint import HTML
 
 main = Blueprint('main', __name__)
 
@@ -389,6 +391,11 @@ def checkout():
         """
         
         msg.html = html
+        # Generate PDF attachment for order confirmation
+        pdf_file = BytesIO()
+        HTML(string=html).write_pdf(pdf_file)
+        pdf_file.seek(0)
+        msg.attach(f"order_{order.id}.pdf", "application/pdf", pdf_file.getvalue())
         mail.send(msg)
         
         db.session.commit()
@@ -1075,6 +1082,11 @@ def place_order():
         """
         
         msg.html = html
+        # Generate PDF attachment for order confirmation
+        pdf_file = BytesIO()
+        HTML(string=html).write_pdf(pdf_file)
+        pdf_file.seek(0)
+        msg.attach(f"order_{order.id}.pdf", "application/pdf", pdf_file.getvalue())
         mail.send(msg)
         
         db.session.commit()
@@ -1186,6 +1198,11 @@ def cancel_order(order_id):
         """
         
         msg.html = html
+        # Generate PDF attachment for order cancellation
+        pdf_file = BytesIO()
+        HTML(string=html).write_pdf(pdf_file)
+        pdf_file.seek(0)
+        msg.attach(f"order_{order.id}_cancellation.pdf", "application/pdf", pdf_file.getvalue())
         mail.send(msg)
         
         db.session.commit()
