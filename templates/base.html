@@ -7,6 +7,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
     * {
       margin: 0;
@@ -37,12 +38,13 @@
       width: 90%;
       max-width: 1200px;
       margin: auto;
-      overflow: hidden;
+      overflow: visible;
     }
     nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      overflow: visible;
     }
     .logo-area {
       text-align: center;
@@ -88,6 +90,39 @@
     main.container {
       margin-top: 80px;
     }
+    .profile-dropdown {
+      position: relative;
+    }
+    .profile-dropdown .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background: #222;
+      color: #fff;
+      min-width: 160px;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+      z-index: 100;
+      padding: 0.5rem 0;
+    }
+    .profile-dropdown:hover .dropdown-menu {
+      display: block;
+    }
+    .profile-dropdown .dropdown-menu li {
+      list-style: none;
+    }
+    .profile-dropdown .dropdown-menu a {
+      display: block;
+      color: #fff;
+      padding: 10px 20px;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .profile-dropdown .dropdown-menu a:hover {
+      background: #ff5e62;
+      color: #fff;
+    }
     </style>
     <!-- Ionicons -->
     <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
@@ -104,13 +139,21 @@
         <ul class="nav-links">
           <li><a href="{{ url_for('main.home') }}"><ion-icon name="home-outline"></ion-icon>Home</a></li>
           <li><a href="{{ url_for('main.products') }}"><ion-icon name="pricetag-outline"></ion-icon>Products</a></li>
-          {% if session.get('user_id') %}
-            <li><a href="{{ url_for('main.profile') }}"><ion-icon name="person-outline"></ion-icon>{{ session.get('username', 'User') }}</a></li>
-            <li><a href="{{ url_for('main.logout') }}"><ion-icon name="log-out-outline"></ion-icon>Logout</a></li>
-          {% else %}
-            <li><a href="{{ url_for('main.login') }}"><ion-icon name="person-outline"></ion-icon>Log In</a></li>
-          {% endif %}
           <li><a href="{{ url_for('main.cart') }}"><ion-icon name="cart-outline"></ion-icon>My Cart</a></li>
+          <li><a href="{{ url_for('main.wishlist') }}" title="Wishlist"><ion-icon name="heart-outline" style="font-size:1.3rem;"></ion-icon> Wishlist</a></li>
+          {% if session.get('user_id') %}
+            <li class="profile-dropdown">
+              <a href="{{ url_for('main.profile') }}"><i class="fa fa-user"></i> {{ session.get('username', 'User') }}</a>
+              <ul class="dropdown-menu">
+                <li><a href="{{ url_for('main.orders') }}">Orders</a></li>
+                {# <li><a href="{{ url_for('main.ratings') }}">Ratings</a></li> #}
+                <li><a href="{{ url_for('main.profile') }}">Profile</a></li>
+                <li><a href="{{ url_for('main.logout') }}">Log Out</a></li>
+              </ul>
+            </li>
+          {% else %}
+            <li><a href="{{ url_for('main.login') }}"><i class="fa fa-user"></i> Log In</a></li>
+          {% endif %}
         </ul>
       </nav>
     </div>

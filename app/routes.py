@@ -62,8 +62,20 @@ def profile():
         session.clear()
         flash('User not found. Please login again.', 'error')
         return redirect(url_for('main.login'))
-    
-    return render_template('profile.html', user=user)
+
+    # Son 3 siparişi ve ürünlerini çek
+    recent_orders = (
+        Order.query
+        .filter_by(user_id=user.id)
+        .order_by(Order.created_at.desc())
+        .limit(3)
+        .all()
+    )
+    # Her siparişin ilk 2 ürününü ekle
+    for order in recent_orders:
+        order.preview_items = order.order_items[:2]
+
+    return render_template('profile.html', user=user, recent_orders=recent_orders)
 
 @main.route('/products')
 def products():
@@ -1189,3 +1201,11 @@ def cancel_order(order_id):
             'success': False,
             'message': 'An error occurred while cancelling the order'
         }), 500
+
+@main.route('/wishlist')
+@login_required
+def wishlist():
+    user = User.query.get(session['user_id'])
+    wishlist_items = Wishlist.query.filter_by(user_id=user.id).all()
+    products = [Product.query.get(item.product_id) for item in wishlist_items]
+    return render_template('wishlist.html', products=products)
