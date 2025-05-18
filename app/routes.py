@@ -92,8 +92,8 @@ def products():
     if session.get('logged_in'):
         user_wishlist_ids = [w.product_id for w in Wishlist.query.filter_by(user_id=session['user_id']).all()]
     
-    # Get all products from database
-    query = Product.query
+    # Get all products from database (only those priced by sales managers)
+    query = Product.query.filter(Product.price > 0)
     
     # Apply category filter
     if category != 'All':
@@ -756,10 +756,17 @@ def login():
         session['email'] = user.email
         session['username'] = user.username
         session['logged_in'] = True
+        session['role'] = user.role
         
         log_user_action('Successful login', email)
         flash("Login successful!", "success")
-        return redirect(url_for('main.home'))
+        # Redirect based on role
+        if user.role == 'product_manager':
+            return redirect(url_for('product_manager.dashboard'))
+        elif user.role == 'sales_manager':
+            return redirect(url_for('sales_manager.dashboard'))
+        else:
+            return redirect(url_for('main.home'))
 
     return render_template('login.html')
 

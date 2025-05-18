@@ -6,3 +6,4 @@ itsdangerous
 pymysql
 cryptography
 WeasyPrint
+Flask-Login

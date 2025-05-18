@@ -1,9 +1,10 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
-from app.models import db, Product, Category, Comment, Order, OrderItem, User, Wishlist, Delivery
+from app.models import db, Product, Category, Comment, Order, OrderItem, User, Wishlist
 from app.decorators import role_required
 from datetime import datetime, timedelta
 from flask_login import current_user
 from flask_mail import Message
+from app import mail
 
 product_manager = Blueprint('product_manager', __name__)
 
@@ -68,6 +69,7 @@ def dashboard():
 @product_manager.route('/product-manager/products')
 @role_required(['product_manager'])
 def manage_products():
+    # Show all products regardless of price
     products = Product.query.all()
     categories = Category.query.all()
     return render_template('product_manager/products.html',
@@ -656,4 +658,41 @@ def delete_comment(comment_id):
         return jsonify({
             'success': False,
             'message': 'An error occurred while deleting the comment'
-        }), 500 
+        }), 500
+
+@product_manager.route('/api/products', methods=['POST'])
+@role_required(['product_manager'])
+def api_create_product():
+    data = request.get_json()
+    required_fields = ['name', 'category_id', 'quantity']
+    for field in required_fields:
+        if field not in data:
+            return jsonify({'success': False, 'error': f'{field} is required'}), 400
+    try:
+        product = Product(
+            name=data['name'],
+            category_id=data['category_id'],
+            description=data.get('description'),
+            quantity_in_stock=data['quantity'],
+            image=data.get('image'),
+            model=data.get('model'),
+            serial_number=data.get('serial_number')
+        )
+        db.session.add(product)
+        db.session.commit()
+        return jsonify({'success': True, 'product_id': product.id}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@product_manager.route('/api/products/<int:product_id>', methods=['DELETE'])
+@role_required(['product_manager'])
+def api_delete_product(product_id):
+    product = Product.query.get_or_404(product_id)
+    try:
+        db.session.delete(product)
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Product deleted successfully'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500 

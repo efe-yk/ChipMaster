@@ -21,4 +21,8 @@ def create_app():
     
     from app.routes import main
     app.register_blueprint(main)
+    from app.blueprints.product_manager import product_manager as product_manager_bp
+    app.register_blueprint(product_manager_bp)
+    from app.blueprints.sales_manager import sales_manager as sales_manager_bp
+    app.register_blueprint(sales_manager_bp)
     return app

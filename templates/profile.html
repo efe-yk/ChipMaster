@@ -359,6 +359,22 @@
                 My Orders
               </a>
             </li>
+            {% if session.get('role') == 'product_manager' %}
+            <li>
+              <a href="{{ url_for('product_manager.dashboard') }}">
+                <ion-icon name="analytics-outline"></ion-icon>
+                Product Manager Dashboard
+              </a>
+            </li>
+            {% endif %}
+            {% if session.get('role') == 'sales_manager' %}
+            <li>
+              <a href="{{ url_for('sales_manager.dashboard') }}">
+                <ion-icon name="bar-chart-outline"></ion-icon>
+                Sales Manager Dashboard
+              </a>
+            </li>
+            {% endif %}
             <li>
               <a href="#settings">
                 <ion-icon name="settings-outline"></ion-icon>

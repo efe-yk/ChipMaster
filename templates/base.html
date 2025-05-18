@@ -146,6 +146,12 @@
               <a href="{{ url_for('main.profile') }}"><i class="fa fa-user"></i> {{ session.get('username', 'User') }}</a>
               <ul class="dropdown-menu">
                 <li><a href="{{ url_for('main.orders') }}">Orders</a></li>
+                {% if session.get('role') == 'product_manager' %}
+                  <li><a href="{{ url_for('product_manager.dashboard') }}">Product Manager Dashboard</a></li>
+                {% endif %}
+                {% if session.get('role') == 'sales_manager' %}
+                  <li><a href="{{ url_for('sales_manager.dashboard') }}">Sales Manager Dashboard</a></li>
+                {% endif %}
                 {# <li><a href="{{ url_for('main.ratings') }}">Ratings</a></li> #}
                 <li><a href="{{ url_for('main.profile') }}">Profile</a></li>
                 <li><a href="{{ url_for('main.logout') }}">Log Out</a></li>
@@ -161,5 +167,6 @@
   <main class="container">
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html> 

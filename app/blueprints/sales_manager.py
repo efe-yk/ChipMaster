@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
-from app.models import db, Product, Order, OrderItem, ReturnRequest
+from app.models import db, Product, Order, OrderItem, Return
 from app.decorators import role_required
 from flask_mail import Message
 from app import mail
@@ -16,7 +16,7 @@ def dashboard():
     # Get statistics for the dashboard
     total_orders = Order.query.count()
     total_revenue = sum(float(order.total_price) for order in Order.query.filter_by(payment_status='completed').all())
-    pending_returns = ReturnRequest.query.filter_by(status='pending').count()
+    pending_returns = Return.query.filter_by(status='pending').count()
     total_products = Product.query.count()
     
     return render_template('sales_manager/dashboard.html',
@@ -42,7 +42,7 @@ def manage_orders():
 @sales_manager.route('/sales-manager/returns')
 @role_required(['sales_manager'])
 def manage_returns():
-    returns = ReturnRequest.query.all()
+    returns = Return.query.all()
     return render_template('sales_manager/returns.html',
                          returns=returns)
 

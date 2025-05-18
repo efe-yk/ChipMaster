@@ -9,6 +9,7 @@ class User(db.Model):
     username = db.Column(db.String(50), unique=True, nullable=False)
     email = db.Column(db.String(100), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default='customer')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -61,7 +62,7 @@ class Product(db.Model):
     serial_number = db.Column(db.String(100), unique=True)
     description = db.Column(db.Text)
     quantity_in_stock = db.Column(db.Integer, nullable=False)
-    price = db.Column(db.Numeric(10, 2), nullable=False)
+    price = db.Column(db.Numeric(10, 2), nullable=True, default=0.0)
     warranty_status = db.Column(db.String(50))
     distributor_info = db.Column(db.String(255))
     image = db.Column(db.String(255))
