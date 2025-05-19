@@ -163,7 +163,14 @@
             <img src="{{ product.image or '/static/no-image.png' }}" alt="{{ product.name }}">
             <div class="product-name">{{ product.name }}</div>
             <div class="product-desc">{{ product.description }}</div>
-            <div class="product-price">${{ '%.2f'|format(product.price) }}</div>
+            <div class="product-price">
+              {% if product.discounted_price is not none and product.discounted_price < product.price %}
+                <span class="original-price" style="text-decoration:line-through;color:#888;">${{ '%.2f'|format(product.price) }}</span>
+                <span class="discount-price" style="color:#ff5e62;font-weight:bold;">${{ '%.2f'|format(product.discounted_price) }}</span>
+              {% else %}
+                <span class="discount-price">${{ '%.2f'|format(product.price) }}</span>
+              {% endif %}
+            </div>
             <a href="{{ url_for('main.product_details', product_id=product.id) }}" class="details-link">View Details</a>
           </div>
         {% endfor %}

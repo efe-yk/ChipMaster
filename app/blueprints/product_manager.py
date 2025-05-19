@@ -658,7 +658,7 @@ def delete_comment(comment_id):
         return jsonify({
             'success': False,
             'message': 'An error occurred while deleting the comment'
-        }), 500
+        }), 500 
 
 @product_manager.route('/api/products', methods=['POST'])
 @role_required(['product_manager'])

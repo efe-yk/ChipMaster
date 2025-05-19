@@ -2,8 +2,9 @@ from flask import current_app
 from itsdangerous import URLSafeTimedSerializer as Serializer
 from app import db
 from datetime import datetime
+from flask_login import UserMixin
 
-class User(db.Model):
+class User(db.Model, UserMixin):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
@@ -63,6 +64,8 @@ class Product(db.Model):
     description = db.Column(db.Text)
     quantity_in_stock = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Numeric(10, 2), nullable=True, default=0.0)
+    discounted_price = db.Column(db.Numeric(10, 2), nullable=True)
+    discount_rate = db.Column(db.Integer, nullable=True)
     warranty_status = db.Column(db.String(50))
     distributor_info = db.Column(db.String(255))
     image = db.Column(db.String(255))
@@ -78,6 +81,18 @@ class Product(db.Model):
     comments = db.relationship('Comment', backref='product', lazy=True)
     ratings = db.relationship('Rating', backref='product', lazy=True)
     wishlists = db.relationship('Wishlist', backref='product', lazy=True)
+    
+    @property
+    def is_discounted(self):
+        """Ürünün indirimde olup olmadığını kontrol eder"""
+        return self.discounted_price is not None and self.discounted_price > 0
+    
+    @property
+    def current_price(self):
+        """Ürünün güncel fiyatını döndürür (eğer indirim varsa indirimli fiyat)"""
+        if self.is_discounted:
+            return self.discounted_price
+        return self.price
 
 class CartItem(db.Model):
     __tablename__ = 'cart_items'

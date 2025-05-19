@@ -467,7 +467,15 @@
               {% endif %}
               <span>({{ product.rating }})</span>
             </div>
-            <p class="product-price">${{ product.price }}</p>
+            {% if product.discounted_price is not none and product.discounted_price < product.price %}
+            <div class="product-price">
+              <span class="original-price" style="text-decoration:line-through;color:#888;font-size:1.1rem;margin-right:8px;">${{ "%.2f"|format(product.price) }}</span>
+              <span class="discount-price" style="color:#ff5e62;font-size:1.3rem;font-weight:bold;">${{ "%.2f"|format(product.discounted_price) }}</span>
+              <span class="discount-badge" style="background:#ff5e62;color:white;padding:2px 8px;border-radius:4px;font-size:0.9rem;font-weight:bold;margin-left:8px;vertical-align:middle;">{{ product.discount_rate }}% OFF</span>
+            </div>
+            {% else %}
+            <p class="product-price">${{ "%.2f"|format(product.price) }}</p>
+            {% endif %}
             <div class="product-actions">
               <a href="{{ url_for('main.product_details', product_id=product.id) }}" class="action-btn details-btn">View Details</a>
               {% if product.stock_quantity > 0 %}

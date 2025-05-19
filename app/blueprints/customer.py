@@ -1,16 +1,17 @@
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
-from app.models import db, Product, Category, Comment, Rating, Wishlist, CartItem, Order, OrderItem, User
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, session
+from app.models import db, Product, Category, Comment, Rating, Wishlist, CartItem, Order, OrderItem, User, Return
 from app.decorators import role_required
 from datetime import datetime, timedelta
-from flask_login import current_user
+from flask_login import current_user, login_required as flask_login_required
 from flask_mail import Message
 from app import mail
 import uuid
+from app.routes import login_required as session_login_required
 
 customer = Blueprint('customer', __name__)
 
 @customer.route('/api/comments', methods=['POST'])
-@login_required
+@session_login_required
 def api_create_comment():
     data = request.get_json()
     
@@ -70,7 +71,7 @@ def api_create_comment():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/orders/<int:order_id>/cancel', methods=['POST'])
-@login_required
+@session_login_required
 def api_cancel_order(order_id):
     order = Order.query.get_or_404(order_id)
     
@@ -98,52 +99,57 @@ def api_cancel_order(order_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/returns', methods=['POST'])
-@login_required
+@session_login_required
 def api_create_return():
     data = request.get_json()
-    
-    required_fields = ['order_id', 'product_id', 'reason']
+    required_fields = ['order_id', 'product_id', 'quantity', 'reason']
     for field in required_fields:
         if field not in data:
             return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
-    
     try:
+        # Kullanıcı kimliğini doğrula
+        user_id = None
+        
+        # Flask-Login ile kimlik doğrulama
+        if hasattr(current_user, 'id') and current_user.id is not None:
+            user_id = current_user.id
+        # Session tabanlı kimlik doğrulama kontrolü
+        elif 'user_id' in session:
+            user_id = session.get('user_id')
+            
+        # Kullanıcı kimliği bulunamadıysa
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
         order = Order.query.get_or_404(data['order_id'])
-        
-        # Verify order belongs to user
-        if order.user_id != current_user.id:
+        if order.user_id != user_id:
             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
-        
-        # Verify order is delivered
         if order.status != 'delivered':
             return jsonify({'success': False, 'error': 'Only delivered orders can be returned'}), 400
-        
-        # Verify return is within 30 days
-        if datetime.utcnow() > order.can_be_returned_until:
-            return jsonify({'success': False, 'error': 'Return period has expired'}), 400
-        
-        # Create return request
-        return_request = ReturnRequest(
-            user_id=current_user.id,
-            order_id=data['order_id'],
+        # Find the order item for this product
+        order_item = next((item for item in order.order_items if item.product_id == int(data['product_id'])), None)
+        if not order_item:
+            return jsonify({'success': False, 'error': 'Product not found in order'}), 400
+        if int(data['quantity']) < 1 or int(data['quantity']) > order_item.quantity:
+            return jsonify({'success': False, 'error': 'Invalid quantity'}), 400
+        # Create return record
+        ret = Return(
+            user_id=user_id,
+            order_id=order.id,
             product_id=data['product_id'],
+            quantity=data['quantity'],
             reason=data['reason'],
             status='pending'
         )
-        
-        db.session.add(return_request)
+        db.session.add(ret)
         db.session.commit()
-        
-        return jsonify({
-            'success': True,
-            'message': 'Return request submitted successfully'
-        })
+        return jsonify({'success': True, 'message': 'Return request submitted successfully'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/wishlist', methods=['GET'])
-@login_required
+@session_login_required
 def api_get_wishlist():
     try:
         wishlist_items = Wishlist.query.filter_by(user_id=current_user.id).all()
@@ -162,7 +168,7 @@ def api_get_wishlist():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/wishlist/<int:product_id>', methods=['POST'])
-@login_required
+@session_login_required
 def api_toggle_wishlist(product_id):
     try:
         # Check if product exists and is approved
@@ -280,7 +286,7 @@ def api_search_products():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/orders/<int:order_id>/status', methods=['GET'])
-@login_required
+@session_login_required
 def api_get_order_status(order_id):
     order = Order.query.get_or_404(order_id)
     
@@ -325,7 +331,7 @@ def api_get_order_status(order_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @customer.route('/api/orders/history', methods=['GET'])
-@login_required
+@session_login_required
 def api_order_history():
     try:
         orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).all()

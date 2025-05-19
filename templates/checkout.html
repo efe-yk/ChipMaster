@@ -266,9 +266,16 @@
                         <span class="product-name">{{ item.product.name }}</span>
                       </div>
                     </td>
-                    <td>${{ "%.2f"|format(item.product.price) }}</td>
+                    <td>
+                      {% if item.product.discounted_price is not none and item.product.discounted_price < item.product.price %}
+                        <span class="original-price" style="text-decoration:line-through;color:#888;">${{ '%.2f'|format(item.product.price) }}</span>
+                        <span class="discount-price" style="color:#ff5e62;font-weight:bold;">${{ '%.2f'|format(item.product.discounted_price) }}</span>
+                      {% else %}
+                        <span class="discount-price">${{ '%.2f'|format(item.product.price) }}</span>
+                      {% endif %}
+                    </td>
                     <td>{{ item.quantity }}</td>
-                    <td>${{ "%.2f"|format(item.total) }}</td>
+                    <td>${{ '%.2f'|format(item.total) }}</td>
                   </tr>
                   {% endfor %}
                 </tbody>

@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail
 from app.config import Config
 from app.logger import setup_logger
+from flask_login import LoginManager
 
 import pymysql
 pymysql.install_as_MySQLdb()
@@ -16,6 +17,15 @@ def create_app():
     db.init_app(app)
     mail.init_app(app)
     
+    # Flask-Login setup
+    login_manager = LoginManager()
+    login_manager.login_view = 'main.login'
+    login_manager.init_app(app)
+    from app.models import User
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+    
     # Set up logging
     setup_logger(app)
     
@@ -25,4 +35,6 @@ def create_app():
     app.register_blueprint(product_manager_bp)
     from app.blueprints.sales_manager import sales_manager as sales_manager_bp
     app.register_blueprint(sales_manager_bp)
+    from app.blueprints.customer import customer as customer_bp
+    app.register_blueprint(customer_bp)
     return app

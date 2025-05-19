@@ -144,6 +144,8 @@ def products():
             'warranty_status': product.warranty_status,
             'distributor_info': product.distributor_info,
             'price': float(product.price),
+            'discounted_price': float(product.discounted_price) if product.discounted_price is not None else None,
+            'discount_rate': product.discount_rate,
             'stock_quantity': product.quantity_in_stock,
             'image': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
             'rating': average_rating,
@@ -225,6 +227,8 @@ def product_details(product_id):
         'description': product.description,
         'stock_quantity': product.quantity_in_stock,
         'price': float(product.price),
+        'discounted_price': float(product.discounted_price) if product.discounted_price is not None else None,
+        'discount_rate': product.discount_rate,
         'warranty_status': product.warranty_status,
         'distributor_info': product.distributor_info,
         'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400',
@@ -252,17 +256,20 @@ def cart():
         for cart_item in db_cart_items:
             product = Product.query.get(cart_item.product_id)
             if product:
+                # Fiyatı belirle: indirimli varsa onu kullan
+                unit_price = float(product.discounted_price) if product.discounted_price is not None and product.discounted_price < product.price else float(product.price)
                 item = {
                     'id': product.id,
                     'name': product.name,
                     'model': product.model,
                     'stock_quantity': product.quantity_in_stock,
                     'price': float(product.price),
+                    'discounted_price': float(product.discounted_price) if product.discounted_price is not None else None,
                     'quantity': cart_item.quantity,
                     'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
                 }
                 cart_items.append(item)
-                subtotal += float(product.price) * cart_item.quantity
+                subtotal += unit_price * cart_item.quantity
     else:
         # Kullanıcı giriş yapmamışsa session'dan sepet öğelerini al
         if not session.get('cart_items'):
@@ -271,17 +278,19 @@ def cart():
         for product_id, quantity in session['cart_items'].items():
             product = Product.query.get(int(product_id))
             if product:
+                unit_price = float(product.discounted_price) if product.discounted_price is not None and product.discounted_price < product.price else float(product.price)
                 item = {
                     'id': product.id,
                     'name': product.name,
                     'model': product.model,
                     'stock_quantity': product.quantity_in_stock,
                     'price': float(product.price),
+                    'discounted_price': float(product.discounted_price) if product.discounted_price is not None else None,
                     'quantity': quantity,
                     'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
                 }
                 cart_items.append(item)
-                subtotal += float(product.price) * quantity
+                subtotal += unit_price * quantity
     
     if not cart_items:
         return render_template('cart.html', cart_items=None, subtotal=0, total=0)
@@ -322,7 +331,11 @@ def checkout():
             return redirect(url_for('main.checkout'))
 
         # Calculate totals (using floats to avoid Decimal/float issues)
-        subtotal = sum(item.quantity * float(item.product.price) for item in cart_items)
+        subtotal = 0
+        for cart_item in cart_items:
+            product = cart_item.product if hasattr(cart_item, 'product') else Product.query.get(cart_item.product_id)
+            unit_price = float(product.discounted_price) if product.discounted_price is not None and product.discounted_price < product.price else float(product.price)
+            subtotal += unit_price * cart_item.quantity
         tax = subtotal * 0.18
         shipping_cost = 0 if subtotal > 100 else 10
         total = subtotal + tax + shipping_cost
@@ -348,12 +361,14 @@ def checkout():
             cart_item.product.quantity_in_stock -= cart_item.quantity
             # Satış sayısını artır
             cart_item.product.sales_count = (cart_item.product.sales_count or 0) + cart_item.quantity
+            # Fiyatı belirle: indirimli varsa onu kullan
+            unit_price = float(cart_item.product.discounted_price) if cart_item.product.discounted_price is not None and cart_item.product.discounted_price < cart_item.product.price else float(cart_item.product.price)
             order_item = OrderItem(
                 order=order,
                 product_id=cart_item.product_id,
                 quantity=cart_item.quantity,
-                unit_price=cart_item.product.price,
-                total_price=cart_item.quantity * cart_item.product.price
+                unit_price=unit_price,
+                total_price=cart_item.quantity * unit_price
             )
             db.session.add(order_item)
 
@@ -509,16 +524,19 @@ def checkout():
     for cart_item in cart_items:
         product = Product.query.get(cart_item.product_id)
         if product:
+            unit_price = float(product.discounted_price) if product.discounted_price is not None and product.discounted_price < product.price else float(product.price)
             item = {
                 'id': cart_item.id,
                 'product': {
                     'id': product.id,
                     'name': product.name,
                     'price': float(product.price),
+                    'discounted_price': float(product.discounted_price) if product.discounted_price is not None else None,
+                    'discount_rate': product.discount_rate,
                     'image_url': product.image if hasattr(product, 'image') else 'https://via.placeholder.com/400'
                 },
                 'quantity': cart_item.quantity,
-                'total': float(product.price) * cart_item.quantity
+                'total': unit_price * cart_item.quantity
             }
             cart_items_with_products.append(item)
             subtotal += item['total']
@@ -1117,7 +1135,11 @@ def place_order():
             })
         
         # Calculate totals (using floats to avoid Decimal/float issues)
-        subtotal = sum(item.quantity * float(item.product.price) for item in cart_items)
+        subtotal = 0
+        for cart_item in cart_items:
+            product = cart_item.product if hasattr(cart_item, 'product') else Product.query.get(cart_item.product_id)
+            unit_price = float(product.discounted_price) if product.discounted_price is not None and product.discounted_price < product.price else float(product.price)
+            subtotal += unit_price * cart_item.quantity
         tax = subtotal * 0.18
         shipping_cost = 0 if subtotal > 100 else 10
         total = subtotal + tax + shipping_cost
@@ -1149,12 +1171,14 @@ def place_order():
             cart_item.product.sales_count = (cart_item.product.sales_count or 0) + cart_item.quantity
             
             # Create order item
+            # Fiyatı belirle: indirimli varsa onu kullan
+            unit_price = float(cart_item.product.discounted_price) if cart_item.product.discounted_price is not None and cart_item.product.discounted_price < cart_item.product.price else float(cart_item.product.price)
             order_item = OrderItem(
                 order=order,
                 product_id=cart_item.product_id,
                 quantity=cart_item.quantity,
-                unit_price=cart_item.product.price,
-                total_price=cart_item.quantity * cart_item.product.price
+                unit_price=unit_price,
+                total_price=cart_item.quantity * unit_price
             )
             db.session.add(order_item)
         

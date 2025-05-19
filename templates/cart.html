@@ -313,7 +313,14 @@
             <div class="item-details">
               <h3>{{ item.name }}</h3>
               <p>Model: {{ item.model }}</p>
-              <p>Price: ${{ "%.2f"|format(item.price) }}</p>
+              <p>Price: 
+                {% if item.discounted_price is not none and item.discounted_price < item.price %}
+                  <span class="original-price" style="text-decoration:line-through;color:#888;">${{ '%.2f'|format(item.price) }}</span>
+                  <span class="discount-price" style="color:#ff5e62;font-weight:bold;">${{ '%.2f'|format(item.discounted_price) }}</span>
+                {% else %}
+                  <span class="discount-price">${{ '%.2f'|format(item.price) }}</span>
+                {% endif %}
+              </p>
               <div class="quantity-controls">
                 <button class="quantity-btn" onclick="updateQuantity({{ item.id }}, -1)">-</button>
                 <input type="number" class="quantity-input" id="quantity-{{ item.id }}" value="{{ item.quantity }}" min="1" max="{{ item.stock_quantity }}" readonly>

@@ -1,10 +1,11 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
-from app.models import db, Product, Order, OrderItem, Return
+from app.models import db, Product, Order, OrderItem, Return, User, Wishlist
 from app.decorators import role_required
 from flask_mail import Message
 from app import mail
 from datetime import datetime
 from app.utils import send_email
+from app.utils.pdf_generator import generate_invoice_pdf
 import os
 from flask import current_app
 
@@ -46,6 +47,22 @@ def manage_returns():
     return render_template('sales_manager/returns.html',
                          returns=returns)
 
+@sales_manager.route('/sales-manager/discounts')
+@role_required(['sales_manager'])
+def discounts():
+    products = Product.query.filter(Product.price > 0).all()
+    return render_template('sales_manager/discounts.html', products=products)
+
+@sales_manager.route('/sales-manager/invoices')
+@role_required(['sales_manager'])
+def invoices():
+    return render_template('sales_manager/invoices.html')
+
+@sales_manager.route('/sales-manager/reports')
+@role_required(['sales_manager'])
+def reports():
+    return render_template('sales_manager/reports.html')
+
 # API Endpoints
 @sales_manager.route('/api/products/<int:product_id>/price', methods=['PUT'])
 @role_required(['sales_manager'])
@@ -82,8 +99,12 @@ def api_create_discount():
         products = Product.query.filter(Product.id.in_(data['product_ids'])).all()
         for product in products:
             original_price = float(product.price)
-            discounted_price = original_price * (1 - data['discount_rate'] / 100)
-            product.price = discounted_price
+            discount_amount = original_price * (data['discount_rate'] / 100)
+            discounted_price = original_price - discount_amount
+            
+            # İndirim bilgilerini güncelle
+            product.discounted_price = discounted_price
+            product.discount_rate = data['discount_rate']
         
         # Notify users who have these products in their wishlist
         for product in products:
@@ -96,13 +117,15 @@ def api_create_discount():
                     "Product in your wishlist is now on sale!",
                     recipients=[user.email]
                 )
+                original_price = float(product.price)
+                discounted_price = float(product.discounted_price or 0)
                 msg.body = f"""
                 Hello {user.username},
                 
                 A product in your wishlist is now on sale!
                 Product: {product.name}
-                Original Price: ${original_price}
-                New Price: ${discounted_price}
+                Original Price: ${original_price:.2f}
+                New Price: ${discounted_price:.2f}
                 Discount: {data['discount_rate']}%
                 
                 Visit our store to check it out!
@@ -117,6 +140,19 @@ def api_create_discount():
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@sales_manager.route('/api/discounts/remove/<int:product_id>', methods=['POST'])
+@role_required(['sales_manager'])
+def remove_discount(product_id):
+    product = Product.query.get_or_404(product_id)
+    try:
+        product.discounted_price = None
+        product.discount_rate = None
+        db.session.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)})
 
 @sales_manager.route('/api/reports/revenue', methods=['GET'])
 @role_required(['sales_manager'])
@@ -165,6 +201,16 @@ def api_process_refund(order_id):
     
     try:
         if data['approved']:
+            # Get the return record
+            return_id = data.get('return_id')
+            if return_id:
+                return_record = Return.query.get(return_id)
+                if return_record:
+                    return_record.status = 'approved'
+                    return_record.refund_amount = order.total_price
+                    return_record.refund_method = 'credit'
+                    return_record.updated_at = datetime.utcnow()
+            
             # Update order status
             order.status = 'refunded'
             
@@ -220,6 +266,51 @@ def api_process_refund(order_id):
         db.session.rollback()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@sales_manager.route('/api/returns/<int:return_id>/reject', methods=['POST'])
+@role_required(['sales_manager'])
+def api_reject_return(return_id):
+    return_record = Return.query.get_or_404(return_id)
+    
+    if return_record.status != 'pending':
+        return jsonify({'success': False, 'error': 'Only pending returns can be rejected'}), 400
+    
+    try:
+        # Update return status
+        return_record.status = 'rejected'
+        return_record.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        # Send email notification
+        user = User.query.get(return_record.user_id)
+        order = Order.query.get(return_record.order_id)
+        product = Product.query.get(return_record.product_id)
+        
+        subject = f"Return Request Rejected - Order #{order.id}"
+        body = f"""
+        Hello {user.username},
+
+        Your return request for order #{order.id} has been rejected.
+        
+        Product: {product.name}
+        Quantity: {return_record.quantity}
+        Reason provided: {return_record.reason}
+        
+        If you have any questions, please contact our customer support.
+        
+        Thank you,
+        ChipMaster Team
+        """
+        
+        send_email(user.email, subject, body)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Return request rejected successfully'
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @sales_manager.route('/api/invoices', methods=['GET'])
 @role_required(['sales_manager'])
 def api_get_invoices():
@@ -267,13 +358,10 @@ def api_generate_invoice_pdf(order_id):
     order = Order.query.get_or_404(order_id)
     
     try:
-        # Generate PDF invoice
-        pdf = generate_invoice_pdf(order)
-        
-        # Save PDF
+        # Save PDF using utility
         filename = f'invoice_{order.id}_{datetime.utcnow().strftime("%Y%m%d")}.pdf'
         filepath = os.path.join(current_app.config['INVOICE_FOLDER'], filename)
-        pdf.output(filepath)
+        generate_invoice_pdf(order, filepath)
         
         # Send email with PDF attachment
         msg = Message(
