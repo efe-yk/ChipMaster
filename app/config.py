@@ -20,3 +20,5 @@ class Config:
     MAIL_USERNAME = 'chipmasteremail@gmail.com'  # Change this
     MAIL_PASSWORD = 'vqnoplditfqbujje'  # Change this
     MAIL_DEFAULT_SENDER = 'chipmasteremail@gmail.com'
+
+    INVOICE_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'invoices')

@@ -33,6 +33,11 @@ def create_app():
     # Set up logging
     setup_logger(app)
     
+    # Ensure invoice folder exists
+    invoice_folder = app.config.get('INVOICE_FOLDER')
+    if invoice_folder:
+        os.makedirs(invoice_folder, exist_ok=True)
+    
     from app.routes import main
     app.register_blueprint(main)
     from app.blueprints.product_manager import product_manager as product_manager_bp
