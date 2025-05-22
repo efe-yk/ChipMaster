@@ -316,16 +316,14 @@ def api_reject_return(return_id):
 def api_get_invoices():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
-    limit = request.args.get('limit', type=int)
+    limit = request.args.get('limit', type=int) or 20
+    offset = request.args.get('offset', type=int) or 0
     try:
         query = Order.query
         if start_date and end_date:
             query = query.filter(Order.created_at.between(start_date, end_date))
         query = query.order_by(Order.created_at.desc())
-        if limit:
-            orders = query.limit(limit).all()
-        else:
-            orders = query.all()
+        orders = query.offset(offset).limit(limit).all()
         invoices = []
         for order in orders:
             invoices.append({
@@ -353,41 +351,32 @@ def api_get_invoices():
 @role_required(['sales_manager'])
 def api_generate_invoice_pdf(order_id):
     order = Order.query.get_or_404(order_id)
-    
     try:
         # Save PDF using utility
         filename = f'invoice_{order.id}_{datetime.utcnow().strftime("%Y%m%d")}.pdf'
         filepath = os.path.join(current_app.config['INVOICE_FOLDER'], filename)
         generate_invoice_pdf(order, filepath)
-        
-        # Send email with PDF attachment
+
+        # Send email with PDF attachment (optional, can keep or remove)
         msg = Message(
             f"Invoice for Order #{order.id}",
             recipients=[order.user.email]
         )
         msg.body = f"""
         Hello {order.user.username},
-        
-        Please find attached the invoice for your order #{order.id}.
-        
-        Order Details:
+        \nPlease find attached the invoice for your order #{order.id}.
+        \nOrder Details:
         - Order ID: {order.id}
         - Order Date: {order.created_at.strftime('%Y-%m-%d %H:%M:%S')}
         - Total Amount: ${order.total_price}
-        
-        Thank you for shopping with us!
+        \nThank you for shopping with us!
         """
-        
         with open(filepath, 'rb') as fp:
             msg.attach(filename, 'application/pdf', fp.read())
-        
         mail.send(msg)
-        
-        return jsonify({
-            'success': True,
-            'message': 'Invoice PDF generated and sent successfully',
-            'filepath': filepath
-        })
+
+        from flask import send_file
+        return send_file(filepath, mimetype='application/pdf', as_attachment=False)
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
