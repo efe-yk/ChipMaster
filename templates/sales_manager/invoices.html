@@ -3,13 +3,6 @@
 {% block content %}
 <div class="container mt-4">
   <h1>Invoices</h1>
-  <div class="form-inline mt-3 mb-3">
-    <label for="start-date">From:</label>
-    <input type="date" id="start-date" class="form-control mx-2" />
-    <label for="end-date">To:</label>
-    <input type="date" id="end-date" class="form-control mx-2" />
-    <button id="filter-invoices" class="btn btn-primary mx-2">Filter</button>
-  </div>
   <table class="table table-dark table-striped" id="invoices-table">
     <thead>
       <tr>
@@ -27,34 +20,29 @@
 
 {% block scripts %}
 <script>
-// Fetch and display invoices
-document.getElementById('filter-invoices').addEventListener('click', () => {
-  const start = document.getElementById('start-date').value;
-  const end = document.getElementById('end-date').value;
-  if (!start || !end) return alert('Select both dates');
-  fetch(`/api/invoices?start_date=${start}&end_date=${end}`)
-    .then(res => res.json())
-    .then(data => {
-      if (!data.success) return alert(data.error || 'Error fetching invoices');
-      const tbody = document.querySelector('#invoices-table tbody');
-      tbody.innerHTML = '';
-      data.invoices.forEach(inv => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${inv.order_id}</td>
-          <td>${inv.customer_name}</td>
-          <td>${new Date(inv.order_date).toLocaleDateString()}</td>
-          <td>$${inv.total_price.toFixed(2)}</td>
-          <td><button class="btn btn-light btn-sm view-pdf" data-id="${inv.order_id}">Download PDF</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-      document.querySelectorAll('.view-pdf').forEach(btn => {
-        btn.addEventListener('click', () => {
-          window.open(`/api/invoices/${btn.dataset.id}/pdf`, '_blank');
-        });
+// Fetch and display only the latest 10 invoices
+fetch('/api/invoices?limit=10')
+  .then(res => res.json())
+  .then(data => {
+    if (!data.success) return alert(data.error || 'Error fetching invoices');
+    const tbody = document.querySelector('#invoices-table tbody');
+    tbody.innerHTML = '';
+    data.invoices.forEach(inv => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${inv.order_id}</td>
+        <td>${inv.customer_name}</td>
+        <td>${new Date(inv.order_date).toLocaleDateString()}</td>
+        <td>$${inv.total_price.toFixed(2)}</td>
+        <td><button class="btn btn-light btn-sm view-pdf" data-id="${inv.order_id}">Download PDF</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    document.querySelectorAll('.view-pdf').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.open(`/api/invoices/${btn.dataset.id}/pdf`, '_blank');
       });
     });
-});
+  });
 </script>
 {% endblock %} 

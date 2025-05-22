@@ -316,15 +316,16 @@ def api_reject_return(return_id):
 def api_get_invoices():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
-    
-    if not start_date or not end_date:
-        return jsonify({'success': False, 'error': 'Start date and end date are required'}), 400
-    
+    limit = request.args.get('limit', type=int)
     try:
-        orders = Order.query.filter(
-            Order.created_at.between(start_date, end_date)
-        ).all()
-        
+        query = Order.query
+        if start_date and end_date:
+            query = query.filter(Order.created_at.between(start_date, end_date))
+        query = query.order_by(Order.created_at.desc())
+        if limit:
+            orders = query.limit(limit).all()
+        else:
+            orders = query.all()
         invoices = []
         for order in orders:
             invoices.append({
@@ -344,11 +345,7 @@ def api_get_invoices():
                     'total_price': float(item.total_price)
                 } for item in order.order_items]
             })
-        
-        return jsonify({
-            'success': True,
-            'invoices': invoices
-        })
+        return jsonify({'success': True, 'invoices': invoices})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -397,53 +394,45 @@ def api_generate_invoice_pdf(order_id):
 @sales_manager.route('/api/reports/profit-loss', methods=['GET'])
 @role_required(['sales_manager'])
 def api_get_profit_loss_report():
-    start_date = request.args.get('start_date')
-    end_date = request.args.get('end_date')
-    
-    if not start_date or not end_date:
-        return jsonify({'success': False, 'error': 'Start date and end date are required'}), 400
-    
+    period = request.args.get('period', 'monthly')
     try:
-        orders = Order.query.filter(
-            Order.created_at.between(start_date, end_date),
-            Order.payment_status == 'completed'
-        ).all()
-        
+        query = Order.query.filter(Order.payment_status == 'completed')
+        orders = query.all()
         # Calculate revenue and costs
         total_revenue = sum(float(order.total_price) for order in orders)
         total_cost = total_revenue * 0.5  # Assuming 50% cost
         profit = total_revenue - total_cost
-        
-        # Group by date for chart data
-        daily_data = {}
+        # Group by period for chart data
+        from collections import defaultdict
+        import calendar
+        daily_data = defaultdict(lambda: {'revenue': 0, 'cost': 0, 'profit': 0, 'orders': 0})
         for order in orders:
-            date = order.created_at.strftime('%Y-%m-%d')
-            if date not in daily_data:
-                daily_data[date] = {
-                    'revenue': 0,
-                    'cost': 0,
-                    'profit': 0,
-                    'orders': 0
-                }
-            daily_data[date]['revenue'] += float(order.total_price)
-            daily_data[date]['cost'] += float(order.total_price) * 0.5
-            daily_data[date]['profit'] += float(order.total_price) * 0.5
-            daily_data[date]['orders'] += 1
-        
-        # Convert to list for chart
+            dt = order.created_at
+            if period == 'yearly':
+                key = str(dt.year)
+            elif period == 'monthly':
+                key = f"{dt.year}-{dt.month:02d}"
+            elif period == 'weekly':
+                key = f"{dt.year}-W{dt.isocalendar()[1]:02d}"
+            else:
+                key = dt.strftime('%Y-%m-%d')
+            daily_data[key]['revenue'] += float(order.total_price)
+            daily_data[key]['cost'] += float(order.total_price) * 0.5
+            daily_data[key]['profit'] += float(order.total_price) * 0.5
+            daily_data[key]['orders'] += 1
+        # Sort keys
+        sorted_keys = sorted(daily_data.keys())
         chart_data = [{
-            'date': date,
-            'revenue': data['revenue'],
-            'cost': data['cost'],
-            'profit': data['profit'],
-            'orders': data['orders']
-        } for date, data in sorted(daily_data.items())]
-        
+            'date': key,
+            'revenue': daily_data[key]['revenue'],
+            'cost': daily_data[key]['cost'],
+            'profit': daily_data[key]['profit'],
+            'orders': daily_data[key]['orders']
+        } for key in sorted_keys]
         return jsonify({
             'success': True,
             'report': {
-                'start_date': start_date,
-                'end_date': end_date,
+                'period': period,
                 'total_orders': len(orders),
                 'total_revenue': total_revenue,
                 'total_cost': total_cost,
