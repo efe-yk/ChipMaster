@@ -1,12 +1,12 @@
-2025-05-19 21:56:13,971 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
+2025-05-21 22:51:19,803 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
 Traceback (most recent call last):
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 649, in connect
     sock = socket.create_connection(
-  File "/usr/local/lib/python3.9/socket.py", line 835, in create_connection
-    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
-  File "/usr/local/lib/python3.9/socket.py", line 966, in getaddrinfo
-    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
-socket.gaierror: [Errno -2] Name or service not known
+  File "/usr/local/lib/python3.9/socket.py", line 856, in create_connection
+    raise err
+  File "/usr/local/lib/python3.9/socket.py", line 844, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 111] Connection refused
 
 During handling of the above exception, another exception occurred:
 
@@ -45,7 +45,7 @@ Traceback (most recent call last):
     self.connect()
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 716, in connect
     raise exc
-pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on 'db' ([Errno -2] Name or service not known)")
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on 'localhost' ([Errno 111] Connection refused)")
 
 The above exception was the direct cause of the following exception:
 
@@ -115,5 +115,5 @@ Traceback (most recent call last):
     self.connect()
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 716, in connect
     raise exc
-sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (2003, "Can't connect to MySQL server on 'db' ([Errno -2] Name or service not known)")
+sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (2003, "Can't connect to MySQL server on 'localhost' ([Errno 111] Connection refused)")
 (Background on this error at: https://sqlalche.me/e/20/e3q8)

@@ -4,13 +4,13 @@ class Config:
     SECRET_KEY = 'your-secret-key-here'  # In production, use a secure random key
     
     # MySQL configuration
-    MYSQL_HOST = 'db'
+    MYSQL_HOST = os.environ.get('MYSQL_HOST', 'mysql')
     MYSQL_USER = 'root'
     MYSQL_PASSWORD = '123321'
     MYSQL_DB = 'store_db'
     
     # Database configuration
-    SQLALCHEMY_DATABASE_URI = f'mysql://{MYSQL_USER}:{MYSQL_PASSWORD}@{MYSQL_HOST}/{MYSQL_DB}'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Flask-Mail Ayarları

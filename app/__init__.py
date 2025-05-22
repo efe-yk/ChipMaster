@@ -4,6 +4,7 @@ from flask_mail import Mail
 from app.config import Config
 from app.logger import setup_logger
 from flask_login import LoginManager
+import os
 
 import pymysql
 pymysql.install_as_MySQLdb()
@@ -14,6 +15,9 @@ mail = Mail()
 def create_app():
     app = Flask(__name__, template_folder='../templates')
     app.config.from_object(Config)
+    print("DATABASE_URL from env:", os.environ.get('DATABASE_URL'))
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+    print("SQLALCHEMY_DATABASE_URI after setting:", app.config['SQLALCHEMY_DATABASE_URI'])
     db.init_app(app)
     mail.init_app(app)
     

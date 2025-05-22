@@ -4,16 +4,17 @@ services:
   web:
     build: .
     ports:
-      - "5000:5000"
+      - "5001:5000"
     environment:
       - FLASK_APP=app
       - FLASK_ENV=production
-      - DATABASE_URL=mysql://root:123321@db:3306/store_db
+      - DATABASE_URL=mysql+pymysql://root:123321@db:3306/store_db
       - SECRET_KEY=your-secret-key
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
-      - .:/app
+      - ./:/app:delegated
     networks:
       - app-network
 
@@ -28,6 +29,11 @@ services:
       - mysql-data:/var/lib/mysql
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "db", "-u", "root", "-p123321"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 networks:
   app-network:

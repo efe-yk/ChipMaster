@@ -1,4 +1,4 @@
-2025-05-19 22:00:55,895 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
+2025-05-21 22:53:55,505 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
 Traceback (most recent call last):
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 649, in connect
     sock = socket.create_connection(
@@ -45,7 +45,7 @@ Traceback (most recent call last):
     self.connect()
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 716, in connect
     raise exc
-pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on 'db' ([Errno 111] Connection refused)")
+pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on 'localhost' ([Errno 111] Connection refused)")
 
 The above exception was the direct cause of the following exception:
 
@@ -115,5 +115,6 @@ Traceback (most recent call last):
     self.connect()
   File "/usr/local/lib/python3.9/site-packages/pymysql/connections.py", line 716, in connect
     raise exc
-sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (2003, "Can't connect to MySQL server on 'db' ([Errno 111] Connection refused)")
+sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (2003, "Can't connect to MySQL server on 'localhost' ([Errno 111] Connection refused)")
 (Background on this error at: https://sqlalche.me/e/20/e3q8)
+2025-05-21 22:57:23,071 INFO: ChipMaster startup [in /app/app/logger.py:32]
