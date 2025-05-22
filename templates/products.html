@@ -449,7 +449,11 @@
             {% endif %}
           </div>
           
+          {% if product.image %}
           <img src="{{ product.image }}" alt="{{ product.name }}" class="product-image">
+          {% else %}
+          <img src="/static/product_images/no-image.png" alt="{{ product.name }}" class="product-image">
+          {% endif %}
           <div class="product-info">
             <h3 class="product-title">{{ product.name }}</h3>
             <div class="product-details">

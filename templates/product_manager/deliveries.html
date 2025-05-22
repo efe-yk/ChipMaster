@@ -40,7 +40,7 @@
         {% if order.status == 'processing' %}
         <button class="btn btn-sm btn-warning set-status" data-id="{{ order.id }}" data-status="in_transit">Mark In Transit</button>
         {% endif %}
-        {% if order.status != 'delivered' %}
+        {% if order.status in ['processing', 'in_transit'] %}
         <button class="btn btn-sm btn-success set-status" data-id="{{ order.id }}" data-status="delivered">Mark Delivered</button>
         {% endif %}
       </div>

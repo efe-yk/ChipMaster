@@ -10,6 +10,7 @@ from decimal import Decimal
 from io import BytesIO
 from weasyprint import HTML
 from sqlalchemy import func
+from datetime import datetime, timedelta
 
 main = Blueprint('main', __name__)
 
@@ -883,6 +884,14 @@ def logout():
 def orders():
     # Get user's orders
     user_orders = Order.query.filter_by(user_id=session['user_id']).order_by(Order.created_at.desc()).all()
+    
+    # Calculate can_be_returned for each order
+    for order in user_orders:
+        order.can_be_returned = (
+            order.status == 'delivered' and 
+            order.created_at and 
+            datetime.utcnow() - order.created_at <= timedelta(days=30)
+        )
     
     return render_template('orders.html', orders=user_orders)
 

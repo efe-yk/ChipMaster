@@ -419,10 +419,10 @@
     <div class="container">
       <div class="product-details">
         <div class="product-images">
-          <img src="{{ product.image_url }}" alt="{{ product.name }}" class="main-image">
+          <img src="{{ product.image_url or '/static/product_images/no-image.png' }}" alt="{{ product.name }}" class="main-image">
           <div class="thumbnail-grid">
             {% for image in product.additional_images %}
-            <img src="{{ image }}" alt="{{ product.name }}" class="thumbnail">
+            <img src="{{ image or '/static/product_images/no-image.png' }}" alt="{{ product.name }}" class="thumbnail">
             {% endfor %}
           </div>
         </div>

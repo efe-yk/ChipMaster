@@ -188,7 +188,11 @@
                                 {% for item in order.order_items %}
                                 <tr>
                                     <td>
-                                      <img src="{{ item.product.image if item.product.image else '/static/no-image.png' }}" alt="{{ item.product.name }}" style="width:48px; height:48px; object-fit:cover; border-radius:7px; border:1px solid #232323; background:#232323;">
+                                      {% if item.product.image %}
+                                      <img src="{{ item.product.image }}" alt="{{ item.product.name }}" style="width:48px; height:48px; object-fit:cover; border-radius:7px; border:1px solid #232323; background:#232323;">
+                                      {% else %}
+                                      <img src="/static/product_images/no-image.png" alt="{{ item.product.name }}" style="width:48px; height:48px; object-fit:cover; border-radius:7px; border:1px solid #232323; background:#232323;">
+                                      {% endif %}
                                     </td>
                                     <td style="font-weight:600; color:#ff5e62;">{{ item.product.name }}</td>
                                     <td style="color:#bbb; font-size:0.97rem;">{{ item.product.description }}</td>
@@ -216,10 +220,14 @@
                     </span>
                 </div>
             </div>
-            {% if order.status == 'delivered' %}
+            {% if order.can_be_returned %}
             <div class="text-center" style="padding: 1rem 2rem; display: flex; gap: 1rem; justify-content: center;">
                 <a href="{{ url_for('main.order_success', order_id=order.id) }}" class="btn btn-sm btn-primary" style="background-color:#ff5e62; border:none;">Rate Your Products</a>
                 <button class="btn btn-sm btn-warning request-return-btn" data-order-id="{{ order.id }}" style="color:#222; font-weight:600;">Request Return</button>
+            </div>
+            {% elif order.status == 'delivered' %}
+            <div class="text-center" style="padding: 1rem 2rem; display: flex; gap: 1rem; justify-content: center;">
+                <a href="{{ url_for('main.order_success', order_id=order.id) }}" class="btn btn-sm btn-primary" style="background-color:#ff5e62; border:none;">Rate Your Products</a>
             </div>
             {% elif order.status == 'processing' %}
             <div class="text-center" style="padding: 1rem 2rem; display: flex; gap: 1rem; justify-content: center;">

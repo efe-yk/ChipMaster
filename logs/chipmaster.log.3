@@ -1,4 +1,4 @@
-2025-05-21 22:59:35,936 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
+2025-05-21 23:00:29,171 ERROR: Exception on /home [GET] [in /usr/local/lib/python3.9/site-packages/flask/app.py:875]
 Traceback (most recent call last):
   File "/usr/local/lib/python3.9/site-packages/sqlalchemy/engine/base.py", line 1963, in _exec_single_context
     self.dialect.do_execute(
@@ -20,7 +20,7 @@ Traceback (most recent call last):
     err.raise_mysql_exception(self._data)
   File "/usr/local/lib/python3.9/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
     raise errorclass(errno, errval)
-pymysql.err.ProgrammingError: (1146, "Table 'store_db.products' doesn't exist")
+pymysql.err.OperationalError: (1054, "Unknown column 'products.discounted_price' in 'field list'")
 
 The above exception was the direct cause of the following exception:
 
@@ -77,10 +77,9 @@ Traceback (most recent call last):
     err.raise_mysql_exception(self._data)
   File "/usr/local/lib/python3.9/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
     raise errorclass(errno, errval)
-sqlalchemy.exc.ProgrammingError: (pymysql.err.ProgrammingError) (1146, "Table 'store_db.products' doesn't exist")
+sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (1054, "Unknown column 'products.discounted_price' in 'field list'")
 [SQL: SELECT products.id AS products_id, products.category_id AS products_category_id, products.name AS products_name, products.model AS products_model, products.serial_number AS products_serial_number, products.description AS products_description, products.quantity_in_stock AS products_quantity_in_stock, products.price AS products_price, products.discounted_price AS products_discounted_price, products.discount_rate AS products_discount_rate, products.warranty_status AS products_warranty_status, products.distributor_info AS products_distributor_info, products.image AS products_image, products.created_at AS products_created_at, products.updated_at AS products_updated_at, products.average_rating AS products_average_rating, products.total_reviews AS products_total_reviews, products.sales_count AS products_sales_count 
 FROM products 
  LIMIT %(param_1)s]
 [parameters: {'param_1': 4}]
-(Background on this error at: https://sqlalche.me/e/20/f405)
-2025-05-21 23:00:18,174 INFO: ChipMaster startup [in /app/app/logger.py:32]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)

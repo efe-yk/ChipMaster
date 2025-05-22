@@ -160,7 +160,7 @@
       <div class="wishlist-grid">
         {% for product in products %}
           <div class="wishlist-card">
-            <img src="{{ product.image or '/static/no-image.png' }}" alt="{{ product.name }}">
+            <img src="{{ product.image or '/static/product_images/no-image.png' }}" alt="{{ product.name }}">
             <div class="product-name">{{ product.name }}</div>
             <div class="product-desc">{{ product.description }}</div>
             <div class="product-price">

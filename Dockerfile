@@ -22,6 +22,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of the application
 COPY . .
+# Explicitly copy product images
+COPY app/static/product_images /app/static/product_images
 
 # Set environment variables
 ENV FLASK_APP=app

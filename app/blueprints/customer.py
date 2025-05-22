@@ -126,6 +126,10 @@ def api_create_return():
             return jsonify({'success': False, 'error': 'Unauthorized'}), 403
         if order.status != 'delivered':
             return jsonify({'success': False, 'error': 'Only delivered orders can be returned'}), 400
+        # Prevent return if delivered more than 30 days ago
+        if hasattr(order, 'delivered_at') and order.delivered_at:
+            if datetime.utcnow() - order.delivered_at > timedelta(days=30):
+                return jsonify({'success': False, 'error': 'Return period has expired for this order'}), 400
         # Find the order item for this product
         order_item = next((item for item in order.order_items if item.product_id == int(data['product_id'])), None)
         if not order_item:
