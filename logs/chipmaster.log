@@ -86,3 +86,5 @@ FROM products
 2025-05-21 23:01:58,878 INFO: ChipMaster startup [in /app/app/logger.py:32]
 2025-05-21 23:20:19,162 INFO: ChipMaster startup [in /app/app/logger.py:32]
 2025-05-22 02:37:13,889 INFO: ChipMaster startup [in /Users/oguztemelli/Desktop/cs308/project/app/logger.py:32]
+2025-05-22 03:38:01,634 INFO: ChipMaster startup [in /Users/oguztemelli/Desktop/cs308/project/app/logger.py:32]
+2025-05-22 03:38:02,279 INFO: ChipMaster startup [in /Users/oguztemelli/Desktop/cs308/project/app/logger.py:32]

@@ -16,7 +16,7 @@ def create_app():
     app = Flask(__name__, template_folder='../templates')
     app.config.from_object(Config)
     print("DATABASE_URL from env:", os.environ.get('DATABASE_URL'))
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL') or "mysql+pymysql://root:123321@localhost:3306/store_db"
     print("SQLALCHEMY_DATABASE_URI after setting:", app.config['SQLALCHEMY_DATABASE_URI'])
     db.init_app(app)
     mail.init_app(app)
